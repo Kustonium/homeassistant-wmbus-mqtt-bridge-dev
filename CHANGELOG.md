@@ -1,3 +1,11 @@
+## 1.6.29-dev.542
+
+### Added
+- export logs with meter numbers and identifiers masked (17c7125)
+
+### Fixed
+- read every detect form wmbusmeters accepts (9f9e889)
+
 ## 1.6.29-dev.541
 
 ### Added
