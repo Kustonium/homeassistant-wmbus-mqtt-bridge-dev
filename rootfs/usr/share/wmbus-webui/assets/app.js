@@ -729,7 +729,7 @@
   // The 15m / 60m columns are counts of received telegrams, not a forecast;
   // the hover text says so (users read them as an estimate).
   function seenWindowHint(minutes) {
-    return ` <span style="cursor:help;color:var(--muted);" title="${escapeHtml(t("seen_window_hint", "Telegrams received from this meter in the last {n} minutes (counted, not estimated).", {n: minutes}))}">ⓘ</span>`;
+    return `<span style="cursor:help;color:#9eafba;margin-left:8px;" title="${escapeHtml(t("seen_window_hint", "Telegrams received from this meter in the last {n} minutes (counted, not estimated).", {n: minutes}))}">ⓘ</span>`;
   }
 
   function receptionLegendInfo() {
