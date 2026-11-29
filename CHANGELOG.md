@@ -1,3 +1,8 @@
+## 1.6.30-dev.546
+
+### Fixed
+- sort arrows larger and brighter, hint set apart (290a5ef)
+
 ## 1.6.30-dev
 
 <!-- PROMOTE-CHANGELOG-REQUIRED: replace this placeholder with release notes before promoting. -->
