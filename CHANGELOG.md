@@ -1,3 +1,11 @@
+## 1.6.29-dev.541
+
+### Added
+- export logs with meter numbers and identifiers masked (17c7125)
+
+### Fixed
+- meter rhythm from its receptions of the last hour or day (75332a7)
+
 ## 1.6.29-dev.540
 
 ### Fixed
