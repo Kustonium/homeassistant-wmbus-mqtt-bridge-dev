@@ -1,3 +1,9 @@
+## 1.6.29-dev.543
+
+### Fixed
+- log export counts only the meters the log contains (78f3f03)
+- read every detect form wmbusmeters accepts (9f9e889)
+
 ## 1.6.29-dev.542
 
 ### Added
