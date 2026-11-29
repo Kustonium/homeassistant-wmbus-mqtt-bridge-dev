@@ -1,3 +1,8 @@
+## 1.6.29-dev.540
+
+### Fixed
+- meter rhythm from its receptions of the last hour or day (75332a7)
+
 ## 1.6.29-dev
 
 <!-- PROMOTE-CHANGELOG-REQUIRED: replace this placeholder with release notes before promoting. -->
