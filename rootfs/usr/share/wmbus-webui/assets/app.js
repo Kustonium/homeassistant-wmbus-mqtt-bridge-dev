@@ -726,6 +726,12 @@
   // hover tooltip (uniform across every meters table) so the header documents
   // what MAY appear below — and why a meter with no ESP diag data shows nothing.
   // Plain text (title=) so it works in one place without per-row clutter.
+  // The 15m / 60m columns are counts of received telegrams, not a forecast;
+  // the hover text says so (users read them as an estimate).
+  function seenWindowHint(minutes) {
+    return ` <span style="cursor:help;color:var(--muted);" title="${escapeHtml(t("seen_window_hint", "Telegrams received from this meter in the last {n} minutes (counted, not estimated).", {n: minutes}))}">ⓘ</span>`;
+  }
+
   function receptionLegendInfo() {
     const lines = [
       `${t("legend_title", "Legend")}:`,
@@ -2657,8 +2663,8 @@
               <th>${escapeHtml(t("encryption_label", "Encryption"))}</th>
               <th>${escapeHtml(t("preview_value_col", "Preview value"))}</th>
               ${sortTh("last_seen", t("webui_last_seen", "Last seen"))}
-              ${sortTh("seen_15m", "15m")}
-              ${sortTh("seen_60m", "60m")}
+              ${sortTh("seen_15m", "15m", seenWindowHint(15))}
+              ${sortTh("seen_60m", "60m", seenWindowHint(60))}
               ${sortTh("rssi", t("reception", "Interval"), receptionLegendInfo())}
               ${withActions ? "<th></th>" : ""}
             </tr>
@@ -2892,8 +2898,8 @@
                 <th>${escapeHtml(t("media", "Medium"))}</th>
                 <th>${escapeHtml(t("value_label", "Value"))}</th>
                 <th>${escapeHtml(t("webui_last_seen", "Last seen"))}</th>
-                <th>15m</th>
-                <th>60m</th>
+                <th>15m${seenWindowHint(15)}</th>
+                <th>60m${seenWindowHint(60)}</th>
                 <th>${escapeHtml(t("reception", "Interval"))}${receptionLegendInfo()}</th>
                 <th></th>
               </tr>
