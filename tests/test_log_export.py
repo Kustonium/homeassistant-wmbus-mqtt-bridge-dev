@@ -28,9 +28,9 @@ webui = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(webui)
 
 CONFIGURED = "03264950"   # configured meter -> 99000001
-CANDIDATE = "11223344"    # candidate        -> 99000002
-NAMED = "55667788"        # named in the log -> 99000003
-FRAMED = "12345678"       # only in a frame  -> 99000004
+CANDIDATE = "70707070"    # candidate not in the log: no stand-in, not counted
+NAMED = "55667788"        # named in the log -> 99000002
+FRAMED = "12345678"       # only in a frame  -> 99000003
 FRAME = "2f44685078563412" + "7462a2069f33b308a01790010000060a"  # A-field 78563412
 
 
@@ -56,15 +56,16 @@ class LogExport(unittest.TestCase):
         for mid in (CONFIGURED, CANDIDATE, NAMED, FRAMED):
             self.assertNotIn(mid, out.upper())
         self.assertIn('"id":"99000001"', out)
-        self.assertIn("id=99000003", out)
-        self.assertIn("4 meter number(s) replaced", out)
+        self.assertIn("id=99000002", out)
+        self.assertIn("3 meter number(s) replaced", out)
+        self.assertNotIn("99000004", out)
 
     def test_frame_hex_keeps_a_consistent_header(self):
         out = self.export()
         self.assertNotIn("50492603", out)          # little-endian of the configured meter
         self.assertIn("2f44b009" + "01000099", out)  # ... now the stand-in 99000001
-        self.assertIn("2f446850" + "04000099", out)  # A-field of the frame-only meter
-        self.assertEqual(webui._log_frame_meter_id("2f446850" + "04000099" + "7462a2069f33b308"), "99000004")
+        self.assertIn("2f446850" + "03000099", out)  # A-field of the frame-only meter
+        self.assertEqual(webui._log_frame_meter_id("2f446850" + "03000099" + "7462a2069f33b308"), "99000003")
         self.assertEqual(webui._log_frame_meter_id("DEADBEEF" * 4), "")  # not a frame
 
     def test_debug_tokens_stay(self):

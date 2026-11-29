@@ -1629,7 +1629,12 @@ def anonymize_log_text(text: str) -> tuple[str, int]:
 
     Returns the text and the number of meters replaced. Best effort, like the
     report: the user is told to read the file before sharing it."""
-    ids = _log_known_meter_ids(text)
+    # Only the meters that appear in this log get a stand-in and are counted:
+    # the known list also holds configured meters and candidates the log may
+    # never mention.
+    lowered = text.lower()
+    ids = [mid for mid in _log_known_meter_ids(text)
+           if mid.lower() in lowered or _id_le_hex(mid) in lowered]
     out = text
     for index, mid in enumerate(ids, start=1):
         stand_in = f"99{index:06d}"
