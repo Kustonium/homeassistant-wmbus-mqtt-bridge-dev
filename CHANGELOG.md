@@ -1,3 +1,8 @@
+## 1.6.29-dev.544
+
+### Fixed
+- log export counts only the meters the log contains (78f3f03)
+
 ## 1.6.29-dev.543
 
 ### Fixed
