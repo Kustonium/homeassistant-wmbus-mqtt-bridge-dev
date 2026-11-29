@@ -64,4 +64,5 @@ python3 -m unittest tests/test_webui_vendor.py -v
 python3 -m unittest tests/test_primary_value_hca.py -v
 python3 -m unittest tests/test_webui_drivers.py -v
 python3 -m unittest tests/test_ask_author_unknown_meter.py -v
+python3 -m unittest tests/test_driver_mvts.py -v
 python3 -m unittest tests/test_log_export.py -v

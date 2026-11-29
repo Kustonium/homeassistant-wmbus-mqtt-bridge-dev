@@ -1032,16 +1032,62 @@ def drivers_delete(name: str) -> tuple[bool, dict]:
 # block against the header of each meter's latest frame, then (decode=True) a
 # trial decode of that frame with the driver, the way Compare does it - a
 # one-shot process with the checked copy, never a running instance.
-_MVT_RE = re.compile(r"^\s*mvt\s*=\s*([A-Za-z@]{3})\s*,\s*([0-9A-Fa-f]{1,2})\s*,\s*([0-9A-Fa-f]{1,2})\s*$", re.M)
+# wmbusmeters reads the detect block with its XMQ parser, so every form it
+# accepts must be read here too, or the tab lists no meter for a driver that
+# works: several mvt on one line ("detect { mvt = AAA,05,07 mvt = ... }", the
+# form its own error message suggests), a quoted value, the manufacturer as
+# four hex digits, and * for any version or type (izarv2 uses it).
+_MVT_RE = re.compile(r"""\bmvt\s*=\s*(?:'([^']*)'|"([^"]*)"|([^\s{}'"]+))""")
 MATCH_DECODE_LIMIT = 12  # trial decodes per driver and request
 
 
+def _mvt_byte(value: str):
+    """A version or type: an int 0-255, None for the * wildcard, False if bad."""
+    value = value.strip()
+    if value == "*":
+        return None
+    if not re.fullmatch(r"[0-9A-Fa-f]{1,2}", value):
+        return False
+    return int(value, 16)
+
+
+def _mvt_mfct(value: str) -> str:
+    """Three letters, from "KAW" or from its four-hex-digit code ("2c37")."""
+    value = value.strip()
+    if re.fullmatch(r"[A-Z]{3}", value):
+        return value
+    if re.fullmatch(r"[0-9A-Fa-f]{4}", value):
+        code = int(value, 16)
+        letters = [((code >> s) & 0x1F) for s in (10, 5, 0)]
+        if all(1 <= c <= 26 for c in letters):
+            return "".join(chr(c + 64) for c in letters)
+    return ""
+
+
 def driver_mvts(path: Path) -> set:
+    """{(mfct, version, type)} of a driver's detect block; None = any."""
     try:
         text = path.read_text(encoding="utf-8", errors="replace")
     except OSError:
         return set()
-    return {(m.upper(), int(v, 16), int(t, 16)) for m, v, t in _MVT_RE.findall(text)}
+    out = set()
+    for groups in _MVT_RE.findall(text):
+        fields = "".join(groups).split(",")
+        if len(fields) != 3:
+            continue
+        mfct, version, mtype = _mvt_mfct(fields[0]), _mvt_byte(fields[1]), _mvt_byte(fields[2])
+        if mfct and version is not False and mtype is not False:
+            out.add((mfct, version, mtype))
+    return out
+
+
+def mvt_matches(mvts: set, mfct: str, version: int, mtype: int) -> bool:
+    return any(m == mfct and v in (None, version) and t in (None, mtype) for m, v, t in mvts)
+
+
+def mvt_text(mvt: tuple) -> str:
+    m, v, t = mvt
+    return f"{m},{'*' if v is None else f'{v:02x}'},{'*' if t is None else f'{t:02x}'}"
 
 
 def frame_header(raw: str) -> tuple | None:
@@ -1111,7 +1157,7 @@ def external_driver_matches(decode: bool = True) -> dict:
         order.sort(key=lambda kv: kv[0] not in configured)
         for mid, (raw, ts) in order:
             h = headers[mid]
-            if not h or (h[1], h[2], h[3]) not in mvts:
+            if not h or not mvt_matches(mvts, h[1], h[2], h[3]):
                 continue
             cfg = configured.get(mid)
             entry = {"id": mid, "mvt": f"{h[1]},{h[2]:02x},{h[3]:02x}", "last_seen": ts,
@@ -1126,7 +1172,7 @@ def external_driver_matches(decode: bool = True) -> dict:
                     entry["values"] = _preview_values(fields)
                     entry["state"] = "decoded" if entry["values"] else "no_values"
             meters.append(entry)
-        drivers.append({"name": name, "mvts": sorted(f"{m},{v:02x},{t:02x}" for m, v, t in mvts),
+        drivers.append({"name": name, "mvts": sorted(mvt_text(m) for m in mvts),
                         "meters": meters})
     return {"ok": True, "drivers": drivers, "decoded": decode}
 
