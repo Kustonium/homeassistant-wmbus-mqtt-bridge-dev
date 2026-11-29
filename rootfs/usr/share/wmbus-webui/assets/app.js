@@ -3391,7 +3391,7 @@
     const notice = liveLogNotice(log, t("live_log_wmbusmeters_empty", "Nothing from wmbusmeters yet. Its output appears here line by line as it decodes."));
     return `
       <section class="section">
-        <div class="section-head"><h2>${escapeHtml(t("live_log_wmbusmeters_title", "wmbusmeters output"))}</h2><span>${rows.length} ${escapeHtml(t("webui_rows", "rows"))}</span></div>
+        <div class="section-head"><h2>${escapeHtml(t("live_log_wmbusmeters_title", "wmbusmeters output"))}</h2><span>${rows.length} ${escapeHtml(t("webui_rows", "rows"))}${logExportLink("wmbusmeters")}</span></div>
         ${logsTabs()}
         ${notice || `<div class="live-log">${rows.map((row) => wmbusmetersLogRow(row)).join("")}</div>`}
       </section>
@@ -3409,7 +3409,7 @@
     return `
       ${logsTabs()}
       <section class="section">
-        <div class="section-head"><h2>${escapeHtml(t("webui_runtime_events", "Runtime events"))}</h2><span>${asArray(data.events).length} ${escapeHtml(t("webui_rows", "rows"))}</span></div>
+        <div class="section-head"><h2>${escapeHtml(t("webui_runtime_events", "Runtime events"))}</h2><span>${asArray(data.events).length} ${escapeHtml(t("webui_rows", "rows"))}${logExportLink("events")}</span></div>
         <div style="margin-bottom:12px;padding:10px 14px;border:1px dashed #2c4555;border-radius:8px;color:#9eafba;font-size:12px;display:grid;gap:6px;">
           <div><b style="color:#cbd9e1;">${escapeHtml(t("webui_legend", "Legend"))}:</b></div>
           <div>${escapeHtml(t("raw_legend", "RAW telegram received = raw HEX frame arrived from MQTT."))}</div>
@@ -3806,7 +3806,7 @@
       <section class="section">
         <div class="section-head" data-action="esp-diag-toggle" style="cursor:pointer;">
           <h2>${diagOpen ? "▾" : "▸"} ${escapeHtml(t("webui_esp_events", "ESP events"))}</h2>
-          <span>${visibleEvents.length} ${escapeHtml(t("webui_rows", "rows"))}${activeDeviceBadges}</span>
+          <span>${visibleEvents.length} ${escapeHtml(t("webui_rows", "rows"))}${activeDeviceBadges}${logExportLink("esp-events")}</span>
         </div>
         ${diagOpen ? `
           ${helpNotice}
@@ -3816,6 +3816,15 @@
         ` : ""}
       </section>
     `;
+  }
+
+  // Download of one log with meter numbers and other identifiers masked
+  // (webui.py log_export_text). Its own data-action keeps a click from also
+  // toggling a clickable section head; the browser follows the link.
+  function logExportLink(source) {
+    return `<a class="btn" data-action="log-export" href="api/log-export?source=${encodeURIComponent(source)}" download
+      title="${escapeHtml(t("log_export_hint", "Downloads this log with meter numbers replaced by 99000001, 99000002, … and keys, serial numbers, IP/MAC addresses and network names masked. Read it before you share it."))}"
+      style="font-size:12px;padding:3px 10px;margin-left:10px;text-decoration:none;">${escapeHtml(t("log_export_btn", "Export (anonymised)"))}</a>`;
   }
 
   // The boards' own ESPHome log (what `esphome logs` shows), from the
@@ -3836,7 +3845,7 @@
     const levelName = {E: "error", W: "warn", I: "info", D: "debug", V: "verbose", C: "config"};
     return `
       <section class="section">
-        <div class="section-head"><h2>${escapeHtml(t("live_log_esp_title", "ESPHome log"))}</h2><span>${rows.length} ${escapeHtml(t("webui_rows", "rows"))}</span></div>
+        <div class="section-head"><h2>${escapeHtml(t("live_log_esp_title", "ESPHome log"))}</h2><span>${rows.length} ${escapeHtml(t("webui_rows", "rows"))}${logExportLink("esp")}</span></div>
         ${nodes.length ? `<div class="filters">
           ${chip("live-log-node", "all", state.liveLogNode, t("filter_all", "All"))}
           ${nodes.map((node) => chip("live-log-node", node, state.liveLogNode, node)).join("")}
