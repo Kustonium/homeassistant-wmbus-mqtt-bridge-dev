@@ -756,7 +756,44 @@ class CandidateRefreshTest(unittest.TestCase):
              f'STATUS_SEEN_FILE="$1"; status_seen_stats 11223344 candidate', "bash", str(self.d / "seen")],
             capture_output=True, text=True, check=True).stdout
         self.assertEqual("\t".join(map(str, bl.seen_stats(self.files.seen, "11223344"))) + "\n", expected)
-        self.assertEqual(bl.seen_stats(self.files.seen, "11223344"), (5, 1800, 3, 4))
+        # Rhythm from the last hour: 4 receptions from t-3600 to t-1.
+        self.assertEqual(bl.seen_stats(self.files.seen, "11223344"), (5, 1200, 3, 4))
+
+    def _bash_stats(self, t):
+        lib = ROOT / "rootfs" / "usr" / "bin" / "bridge-lib"
+        return subprocess.run(
+            ["bash", "-c", f'source "{lib}/01-utils.sh"; source "{lib}/04-status.sh"; '
+             f'source "{lib}/05-raw.sh"; epoch_now() {{ echo {t}; }}; '
+             f'STATUS_SEEN_FILE="$1"; status_seen_stats 11223344 meter', "bash", str(self.d / "seen")],
+            capture_output=True, text=True, check=True).stdout
+
+    def test_rhythm_ignores_an_old_silence(self):
+        # Every 30 s for the last 30 min, and one reception three days ago: the
+        # old gap used to make it ~1 h 40 min; the rhythm is the meter's 30 s.
+        t = int(self.clock[0])
+        rows = [t - 3 * 86400] + [t - 1800 + 30 * n for n in range(60)]
+        (self.d / "seen").write_text("".join(f"11223344\tmeter\t{ts}\n" for ts in rows))
+        stats = bl.seen_stats(self.files.seen, "11223344")
+        self.assertEqual("\t".join(map(str, stats)) + "\n", self._bash_stats(t))
+        self.assertEqual(stats[1], 30)
+
+    def test_rhythm_of_a_slow_meter_comes_from_the_day(self):
+        # Hourly for ten hours: one reception in the last hour, the day gives 3600 s.
+        t = int(self.clock[0])
+        rows = [t - 1800 - 3600 * n for n in range(10)][::-1]
+        (self.d / "seen").write_text("".join(f"11223344\tmeter\t{ts}\n" for ts in rows))
+        stats = bl.seen_stats(self.files.seen, "11223344")
+        self.assertEqual("\t".join(map(str, stats)) + "\n", self._bash_stats(t))
+        self.assertEqual(stats[1], 3600)
+
+    def test_rhythm_of_a_rare_meter_keeps_the_average(self):
+        # Two receptions a week apart: too few for the hour or the day.
+        t = int(self.clock[0])
+        rows = [t - 7 * 86400, t - 100]
+        (self.d / "seen").write_text("".join(f"11223344\tmeter\t{ts}\n" for ts in rows))
+        stats = bl.seen_stats(self.files.seen, "11223344")
+        self.assertEqual("\t".join(map(str, stats)) + "\n", self._bash_stats(t))
+        self.assertEqual(stats[1], 7 * 86400 - 100)
 
     def test_row_keeps_the_manufacturer_and_moves_to_the_end(self):
         (self.d / "candidates").write_text("11223344\tauto\tX\tT\t1\t0\t0\t0\t(SAP) Diehl Metering\n"
