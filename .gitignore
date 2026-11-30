@@ -5,6 +5,7 @@ __pycache__/
 .agents/
 .claude/
 CLAUDE.md
+AGENTS.md
 _bmad/
 _bmad\
 _bmad-output/
