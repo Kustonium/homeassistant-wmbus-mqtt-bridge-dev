@@ -1,3 +1,8 @@
+## 1.6.30-dev.547
+
+### Fixed
+- sort arrows larger and brighter, hint set apart (290a5ef)
+
 ## 1.6.30-dev.546
 
 ### Fixed
