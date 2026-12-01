@@ -1,3 +1,11 @@
+## 1.6.30-dev.551
+
+### Added
+- skins - dark, light, auto and high contrast (187663a)
+
+### Fixed
+- red cross on the English flag, a cog for Settings (9214a07)
+
 ## 1.6.30-dev.550
 
 ### Added
