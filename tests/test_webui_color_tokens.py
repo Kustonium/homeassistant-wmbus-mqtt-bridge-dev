@@ -5,6 +5,11 @@ Every colour is a CSS variable, so a skin only has to change the values in
 :root. A literal colour that creeps back into a rule or into a style string
 of app.js would stay the same in every skin.
 
+The skins are `:root[data-theme="light"]` and `:root[data-theme="contrast"]`
+blocks that follow the default (dark) :root. They are the only other place a
+literal colour may live, and each must give a value to every variable that
+has a literal value in the default :root.
+
 An attribute like fill="..." or stroke="..." cannot take var(--x); app.js
 writes those as style="fill:..." / style="stroke:...".
 """
@@ -38,14 +43,26 @@ FUNC = re.compile(r"(?<![\w-])(?:rgba?|hsla?)\(\s*[\d.]")
 VAR_USE = re.compile(r"var\(\s*--([a-z0-9-]+)")
 
 
+SKIN_BLOCK = re.compile(r':root\[data-theme="([a-z-]+)"\]\s*\{(.*?)\n\}', re.S)
+VAR_DEF = re.compile(r"^\s*--([a-z0-9-]+)\s*:\s*([^;]+);", re.M)
+
+
 def split_root(css):
     start = css.index(":root")
     end = css.index("\n}", start)
     return css[start:end], css[:start] + css[end + 2:]
 
 
-ROOT, CSS_REST = split_root(CSS)
-DEFS = dict(re.findall(r"^\s*--([a-z0-9-]+)\s*:\s*([^;]+);", ROOT, re.M))
+ROOT, CSS_AFTER_ROOT = split_root(CSS)
+DEFS = dict(VAR_DEF.findall(ROOT))
+SKIN_BLOCKS = {m.group(1): m.group(2) for m in SKIN_BLOCK.finditer(CSS_AFTER_ROOT)}
+SKINS = {name: dict(VAR_DEF.findall(body)) for name, body in SKIN_BLOCKS.items()}
+# The rules of app.css without :root and without the skin blocks.
+CSS_REST = SKIN_BLOCK.sub("", CSS_AFTER_ROOT)
+
+# Variables with a literal value in :root that a skin may leave to the default,
+# each with the reason. Empty on purpose: every skin sets every literal.
+SKIN_SHARED = {}
 
 
 def literals(text, allowed):
@@ -73,6 +90,36 @@ class ColorTokensTest(unittest.TestCase):
         for label, text in (("app.css", CSS_REST), ("app.js", JS)):
             used = set(VAR_USE.findall(text))
             self.assertEqual(sorted(used - known), [], f"{label}: undefined variables")
+
+    def test_skins_exist(self):
+        self.assertEqual(sorted(SKINS), ["contrast", "light"])
+
+    def test_every_literal_token_is_set_in_every_skin(self):
+        literal = {n for n, v in DEFS.items() if not v.strip().startswith("var(")} - set(SKIN_SHARED)
+        for skin, vals in SKINS.items():
+            self.assertEqual(sorted(literal - set(vals)), [], f"{skin}: literal tokens without a value")
+            self.assertEqual(sorted(set(vals) - set(DEFS)), [], f"{skin}: tokens that :root does not define")
+            for name, value in vals.items():
+                self.assertFalse(value.strip().startswith("var("), f"{skin}: --{name} is an alias; aliases stay in :root")
+
+    def test_skins_set_color_scheme(self):
+        # Scrollbars and form controls follow color-scheme.
+        for skin, scheme in (("light", "light"), ("contrast", "dark")):
+            block = SKIN_BLOCKS[skin]
+            self.assertRegex(block, r"color-scheme:\s*%s;" % scheme)
+
+    def test_skin_literals_are_valid_colours(self):
+        ok = re.compile(r"#[0-9a-fA-F]{6}|rgba?\([\d.,\s]+\)|\d+px \d+px \d+px rgba\([\d.,\s]+\)")
+        for skin, vals in SKINS.items():
+            for name, value in vals.items():
+                self.assertRegex(value.strip(), ok, f"{skin}: --{name}")
+
+    def test_theme_attribute_is_set_before_first_paint(self):
+        html = (ASSETS.parent / "index.html").read_text(encoding="utf-8")
+        head = html[html.index("<head>"):html.index("</head>")]
+        self.assertIn("wmbus-webui-theme", head)
+        self.assertLess(head.index("wmbus-webui-theme"), head.index("app.css"))
+        self.assertIn("wmbus-webui-theme", JS)
 
     def test_aliases_point_at_defined_tokens(self):
         for name, value in DEFS.items():
