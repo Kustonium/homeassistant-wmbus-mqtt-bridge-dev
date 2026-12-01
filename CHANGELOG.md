@@ -1,3 +1,9 @@
+## 1.6.30-dev.548
+
+### Changed
+- merge near-identical colour shades (c36264e)
+- every colour goes through a CSS variable (aca318b)
+
 ## 1.6.30-dev.547
 
 ### Fixed
