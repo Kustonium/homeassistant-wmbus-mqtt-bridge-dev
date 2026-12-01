@@ -2,22 +2,43 @@
   const app = document.getElementById("app");
 
   const navItems = [
-    ["dashboard", "nav_dashboard", "DB"],
-    ["meters", "nav_meters", "MT"],
-    ["discover", "nav_discover", "RX"],
+    ["dashboard", "nav_dashboard", "dashboard"],
+    ["meters", "nav_meters", "meters"],
+    ["discover", "nav_discover", "discover"],
     // Legacy SEARCH mode hidden from nav — its main use-case (find your meter
     // by matching expected m³) is now covered by the Discover page's
     // "Filter by value" input + always-on parallel LISTEN. searchPage()
     // function and backend search-control endpoint remain available via
     // direct URL hash (#search) for advanced users who set it up before.
-    // ["search", "nav_search", "SR"],
-    ["logs", "nav_logs", "LG"],
-    ["esp-logs", "nav_esp_logs", "EL"],
-    ["radio-env", "nav_radio_env", "RE"],
-    ["diagnostics", "nav_diagnostics", "DG"],
-    ["settings", "nav_settings", "ST"],
-    ["about", "nav_about", "AB"],
+    // ["search", "nav_search", "discover"],
+    ["logs", "nav_logs", "logs"],
+    ["esp-logs", "nav_esp_logs", "esp-logs"],
+    ["radio-env", "nav_radio_env", "radio-env"],
+    ["diagnostics", "nav_diagnostics", "diagnostics"],
+    ["settings", "nav_settings", "settings"],
+    ["about", "nav_about", "about"],
   ];
+
+  // Menu icons: own outline paths on a 24x24 grid, drawn with currentColor so
+  // they follow the colour of the menu entry. Keys match the third navItems field.
+  const NAV_ICONS = {
+    dashboard: '<rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/>',
+    meters: '<path d="M4.5 17a7.5 7.5 0 1 1 15 0"/><path d="M12 17l3.5-4.5"/><path d="M4 20.5h16"/>',
+    discover: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>',
+    mbus: '<path d="M9 3v4M15 3v4"/><path d="M6 7h12v4a6 6 0 0 1-12 0z"/><path d="M12 17v4"/>',
+    logs: '<path d="M5 6h14M5 10h14M5 14h14M5 18h9"/>',
+    "esp-logs": '<rect x="5" y="6" width="14" height="12" rx="1.5"/><path d="M8.5 10h7M8.5 14h5"/><path d="M2.5 9.5H5M2.5 14.5H5M19 9.5h2.5M19 14.5h2.5"/>',
+    "radio-env": '<circle cx="12" cy="12" r="1.5"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.5 5.5a9 9 0 0 0 0 13M18.5 5.5a9 9 0 0 1 0 13"/>',
+    diagnostics: '<rect x="6" y="6" width="12" height="12" rx="1.5"/><rect x="10" y="10" width="4" height="4"/><path d="M9.5 3v3M14.5 3v3M9.5 18v3M14.5 18v3M3 9.5h3M3 14.5h3M18 9.5h3M18 14.5h3"/>',
+    drivers: '<path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/>',
+    settings: '<circle cx="12" cy="12" r="5"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4M15.5 8.5l2.9-2.9M8.5 8.5L5.6 5.6M15.5 15.5l2.9 2.9M8.5 15.5l-2.9 2.9"/>',
+    about: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>',
+  };
+
+  function navIcon(key) {
+    const body = NAV_ICONS[key] || "";
+    return `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${body}</svg>`;
+  }
 
   // Wired M-Bus is behind two independent gates: this one only shows the tab,
   // the switch inside it actually starts the engine. Users without a bus see
@@ -46,8 +67,8 @@
     if (!mbus && !drivers) return navItems;
     const out = [];
     for (const item of navItems) {
-      if (mbus && item[0] === "logs") out.push(["mbus", "nav_mbus", "MB"]);
-      if (drivers && item[0] === "settings") out.push(["drivers", "nav_drivers", "XD"]);
+      if (mbus && item[0] === "logs") out.push(["mbus", "nav_mbus", "mbus"]);
+      if (drivers && item[0] === "settings") out.push(["drivers", "nav_drivers", "drivers"]);
       out.push(item);
     }
     return out;
@@ -958,7 +979,7 @@
           <strong>${escapeHtml(title)}</strong>
           <div style="font-size:11px;color:var(--text-hint-warm);margin-top:3px;">${escapeHtml(detail)}</div>
         </div>
-        ${needsRestart ? `<button class="btn warn" data-action="restart" style="white-space:nowrap;flex-shrink:0;">${escapeHtml(t("restart_addon", "Restart add-on"))}</button>` : ""}
+        ${needsRestart ? `<button class="btn danger-outline" data-action="restart" style="white-space:nowrap;flex-shrink:0;">${escapeHtml(t("restart_addon", "Restart add-on"))}</button>` : ""}
       </div>
     `;
   }
@@ -1206,9 +1227,9 @@
   function navHtml(mobile = false) {
     const cls = mobile ? "mobile-nav" : "nav";
     return `<nav class="${cls}">${visibleNavItems()
-      .map(([id, key, mark]) => {
+      .map(([id, key, iconKey]) => {
         const active = id === state.route ? " active" : "";
-        const icon = mobile ? "" : `<span class="nav-ico">${mark}</span>`;
+        const icon = mobile ? "" : `<span class="nav-ico">${navIcon(iconKey)}</span>`;
         return `<a class="${active}" href="#/${id}">${icon}<span>${escapeHtml(t(key, id))}</span></a>`;
       })
       .join("")}</nav>`;
@@ -1471,7 +1492,7 @@
             <strong>${needsRestart ? "⚠ " : "⏳ "}${escapeHtml(title)}</strong>
             <div style="font-size:11px;color:var(--text-hint-warm);margin-top:3px;">${escapeHtml(text)}</div>
           </div>
-          ${needsRestart ? `<button class="btn warn" data-action="restart" style="white-space:nowrap;flex-shrink:0;">${escapeHtml(t("restart_addon", "Restart add-on"))}</button>` : ""}
+          ${needsRestart ? `<button class="btn danger-outline" data-action="restart" style="white-space:nowrap;flex-shrink:0;">${escapeHtml(t("restart_addon", "Restart add-on"))}</button>` : ""}
         </div>
         <div class="table-wrap" style="margin-top:4px;">
           <table>
@@ -1901,7 +1922,7 @@
           <div>${escapeHtml(t("workspace_wmbus_storage", "Data storage"))}</div><div>${stCell}</div>
         </div>
         <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="btn warn" data-action="restart" type="button">${escapeHtml(t("restart_addon", "Restart add-on"))}</button>
+          <button class="btn danger-outline" data-action="restart" type="button">${escapeHtml(t("restart_addon", "Restart add-on"))}</button>
         </div>
       `;
     } else if (state.workspace === "ha") {
@@ -2023,7 +2044,7 @@
                   : escapeHtml(t("dashboard_no_meters_idle", "Waiting for telegrams. Make sure your ESP receiver is publishing to the configured MQTT topic."))}
               </div>
             </div>
-            <a href="#discover" class="btn primary" style="text-decoration:none;">
+            <a href="#discover" class="btn primary">
               ${escapeHtml(t("dashboard_go_to_discover", "Go to Received / Search"))} →
             </a>
           </div>
@@ -2581,7 +2602,7 @@
                     ${
                       withActions
                         ? (row.source === "mbus"
-                          ? `<td><div class="actions"><button class="btn" data-action="toggle-meter-fields" data-id="${escapeHtml(id)}">${escapeHtml(t("published_fields_btn", "Fields"))} ${state.expandedMeterFields.has(id) ? "▴" : "▾"}</button><a class="btn" href="#mbus" style="text-decoration:none;">${escapeHtml(t("source_mbus_manage", "Manage in M-Bus"))}</a></div></td>`
+                          ? `<td><div class="actions"><button class="btn" data-action="toggle-meter-fields" data-id="${escapeHtml(id)}">${escapeHtml(t("published_fields_btn", "Fields"))} ${state.expandedMeterFields.has(id) ? "▴" : "▾"}</button><a class="btn" href="#mbus">${escapeHtml(t("source_mbus_manage", "Manage in M-Bus"))}</a></div></td>`
                           : `<td><div class="actions"><button class="btn" data-action="toggle-meter-fields" data-id="${escapeHtml(id)}">${escapeHtml(t("published_fields_btn", "Fields"))} ${state.expandedMeterFields.has(id) ? "▴" : "▾"}</button><button class="btn" data-action="open-edit-driver" data-id="${escapeHtml(id)}" data-driver="${escapeHtml(row.driver || "auto")}">${escapeHtml(t("change_driver_btn", "Driver…"))}</button><button class="btn" data-action="export-report" data-id="${escapeHtml(id)}" title="${escapeHtml(t("export_report_title", "wmbusmeters issue report"))}">${escapeHtml(t("export_report_btn", "Report…"))}</button><button class="btn danger" data-action="remove-meter" data-id="${escapeHtml(id)}">${escapeHtml(t("webui_remove", "Remove"))}</button></div></td>`)
                         : ""
                     }
@@ -2855,8 +2876,7 @@
               onchange="window.__discoverFilterByValue && window.__discoverFilterByValue()">
             ${escapeHtml(t("filter_include_configured", "Include saved meters"))}
           </label>
-          <button type="button" class="btn"
-            style="font-size:11px;padding:4px 10px;"
+          <button type="button" class="btn sm"
             onclick="window.__discoverClearValueFilter && window.__discoverClearValueFilter();">${escapeHtml(t("filter_clear", "Clear"))}</button>
         </div>
       </section>
@@ -2882,8 +2902,7 @@
         </div>
         <p style="font-size:11px;color:var(--muted);margin:0 0 10px;">${escapeHtml(t("configured_meters_panel_sub", "These IDs are already in your options.json — the decode instance (primary wmbusmeters) keeps their reception stats. The 15m/60m counters start fresh when a meter is added."))}</p>
         <div style="display:flex;align-items:center;gap:10px;margin:0 0 10px;flex-wrap:wrap;">
-          <button class="btn danger" type="button" data-action="remove-selected-meters" ${selCount ? "" : "disabled"}
-            style="${selCount ? "" : "opacity:.5;cursor:not-allowed;"}white-space:nowrap;">🗑 ${escapeHtml(t("remove_selected", "Remove selected"))}${selCount ? ` (${selCount})` : ""}</button>
+          <button class="btn danger" type="button" data-action="remove-selected-meters" ${selCount ? "" : "disabled"}>🗑 ${escapeHtml(t("remove_selected", "Remove selected"))}${selCount ? ` (${selCount})` : ""}</button>
           <span style="font-size:11px;color:var(--muted);">${escapeHtml(t("remove_selected_hint", "Tick the meters you want to remove from the configuration."))}</span>
         </div>
         <div class="table-wrap cards-sm">
@@ -2936,7 +2955,7 @@
                   ? `<span style="color:var(--muted);" title="${escapeHtml(t("source_mbus_hint", "Reading from the wired M-Bus polling instance"))}">—</span>`
                   : `<input type="checkbox" data-action="toggle-select-meter" data-id="${escapeHtml(id)}" ${state.selectedRemoval.has(id) ? "checked" : ""} style="cursor:pointer;">`;
                 const actionCell = isWired
-                  ? `<a class="btn" href="#mbus" style="text-decoration:none;">${escapeHtml(t("source_mbus_manage", "Manage in M-Bus"))}</a>`
+                  ? `<a class="btn" href="#mbus">${escapeHtml(t("source_mbus_manage", "Manage in M-Bus"))}</a>`
                   : `<div class="actions">
                       ${row.preview_active === "true" ? `<button class="btn" data-action="cancel-preview" data-id="${escapeHtml(id)}">${escapeHtml(t("cancel_preview", "Cancel preview"))}</button>` : ""}
                       <button class="btn" data-action="open-edit-driver" data-id="${escapeHtml(id)}" data-driver="${escapeHtml(row.driver || "auto")}">${escapeHtml(t("change_driver_btn", "Driver…"))}</button>
@@ -3581,7 +3600,16 @@
   // Board tiles (Boards tab): one per board the add-on hears, drawn from what
   // the board announces on <board>/diag/settings. Without it the board runs
   // firmware that cannot take settings: the tile is greyed out and says so.
-  function boardTile(d) {
+  // A board that announces no settings and is not behind an ESP-NOW bridge
+  // (the bridge case has its own message).
+  function boardNoSettings(d) {
+    const s = d.settings;
+    return d.via !== "espnow" && (!s || typeof s !== "object" || !s.listen_mode);
+  }
+
+  // grouped: the explanation is shown once above the cards, so the card keeps
+  // only its pill.
+  function boardTile(d, grouped = false) {
     const name = String(d.name || "?");
     const s = d.settings;
     const pending = (state.bsPending || {})[name];
@@ -3614,7 +3642,7 @@
     if (!s || typeof s !== "object" || !s.listen_mode) {
       return `<div class="card board-tile board-tile-off" style="--c:${color}">
         ${head(`<span class="pill muted">${escapeHtml(t("bs_old_fw", "older firmware"))}</span>`)}
-        <p class="hint" style="margin:8px 0 0;">${escapeHtml(t("bs_no_settings", "This board does not announce settings (no diag/settings), so the add-on cannot change them. Rebuild it with the current component."))}</p>
+        ${grouped ? "" : `<p class="hint" style="margin:8px 0 0;">${escapeHtml(t("bs_no_settings", "This board does not announce settings (no diag/settings), so the add-on cannot change them. Rebuild it with the current component."))}</p>`}
       </div>`;
     }
     const lm = s.listen_mode || {};
@@ -3639,7 +3667,7 @@
     const buttons = asArray(lm.options).map(o => {
       const on = o === value;
       const off = unsupported.includes(o) || !!(state.bsPending || {})[name];
-      return `<button class="btn${on ? " primary" : ""}" style="padding:4px 10px;font-size:12px;" data-action="board-set"
+      return `<button class="btn sm${on ? " primary" : ""}" data-action="board-set"
         data-board="${escapeHtml(name)}" data-key="listen_mode" data-value="${escapeHtml(o)}"
         ${off || on ? "disabled" : ""}>${escapeHtml(label(o))}${weak.includes(o) ? " ⚠" : ""}</button>`;
     }).join("");
@@ -3666,7 +3694,7 @@
       const cur = String(spec.value || "");
       const btns = spec.options.map((o) => {
         const on = String(o) === cur;
-        return `<button class="btn${on ? " primary" : ""}" style="padding:4px 10px;font-size:12px;" data-action="board-set"
+        return `<button class="btn sm${on ? " primary" : ""}" data-action="board-set"
           data-board="${escapeHtml(name)}" data-key="${escapeHtml(k)}" data-value="${escapeHtml(String(o))}"
           ${on || pending ? "disabled" : ""}>${escapeHtml(optLabel(spec, String(o)))}</button>`;
       }).join("");
@@ -3690,10 +3718,20 @@
   }
 
   function boardTiles(devices) {
+    const sorted = devices.slice().sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
+    // Two or more boards in the same "no settings" state: one banner with the
+    // list instead of the same paragraph on every card.
+    const noSettings = sorted.filter(boardNoSettings);
+    const grouped = noSettings.length >= 2;
+    const banner = grouped
+      ? `<div class="notice" style="margin-bottom:12px;">${escapeHtml(t("bs_no_settings_many", "These boards do not announce settings (no diag/settings), so the add-on cannot change them. Rebuild them with the current component."))}
+          <div style="margin-top:6px;"><strong>${noSettings.map((d) => escapeHtml(String(d.name || "?"))).join(", ")}</strong></div></div>`
+      : "";
     return `<section class="section">
       <div class="section-head"><h2>${escapeHtml(t("bs_title", "Board settings"))}</h2>
         <span class="hint">${escapeHtml(t("bs_apply_restart", "A change restarts the board (about 10 s)."))}</span></div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;">${devices.slice().sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""))).map(boardTile).join("")}</div>
+      ${banner}
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;">${sorted.map((d) => boardTile(d, grouped)).join("")}</div>
     </section>`;
   }
 
@@ -3828,9 +3866,9 @@
   // (webui.py log_export_text). Its own data-action keeps a click from also
   // toggling a clickable section head; the browser follows the link.
   function logExportLink(source) {
-    return `<a class="btn" data-action="log-export" href="api/log-export?source=${encodeURIComponent(source)}" download
+    return `<a class="btn sm" data-action="log-export" href="api/log-export?source=${encodeURIComponent(source)}" download
       title="${escapeHtml(t("log_export_hint", "Downloads this log with meter numbers replaced by 99000001, 99000002, … and keys, serial numbers, IP/MAC addresses and network names masked. Read it before you share it."))}"
-      style="font-size:12px;padding:3px 10px;margin-left:10px;text-decoration:none;">${escapeHtml(t("log_export_btn", "Export (anonymised)"))}</a>`;
+      style="margin-left:10px;">${escapeHtml(t("log_export_btn", "Export (anonymised)"))}</a>`;
   }
 
   // The boards' own ESPHome log (what `esphome logs` shows), from the
@@ -4261,9 +4299,9 @@
   // so a change is applied without scrolling down to "Save options".
   function topRestartButton() {
     if (state.route === "settings" && configDirty()) {
-      return `<button class="btn danger" id="top-restart" data-action="save-restart">${escapeHtml(t("save_restart_addon", "SAVE + RESTART ADDON"))}</button>`;
+      return `<button class="btn danger-outline" id="top-restart" data-action="save-restart">${escapeHtml(t("save_restart_addon", "SAVE + RESTART ADDON"))}</button>`;
     }
-    return `<button class="btn danger" id="top-restart" data-action="restart">${escapeHtml(t("webui_restart", "Restart"))}</button>`;
+    return `<button class="btn danger-outline" id="top-restart" data-action="restart">${escapeHtml(t("webui_restart", "Restart"))}</button>`;
   }
 
   function configPayload() {
@@ -4418,7 +4456,7 @@
 
   function presetRow(kind, scope) {
     const chips = (FIELD_PRESETS[kind] || []).map(text => `
-      <button class="btn" type="button" style="padding:2px 8px;font-size:11px;"
+      <button class="btn sm" type="button"
         data-action="append-field-preset" data-kind="${escapeHtml(kind)}"
         data-scope="${escapeHtml(scope)}" data-text="${escapeHtml(text)}"
         title="${escapeHtml(text)}">+ ${escapeHtml(text.split("=")[0])}</button>`).join("");
@@ -4674,7 +4712,7 @@
             ${body}
           </div>
           <div class="modal-actions">
-            <button class="btn danger" type="button" data-action="close-report-modal">${escapeHtml(t("webui_cancel", "Cancel"))}</button>
+            <button class="btn" type="button" data-action="close-report-modal">${escapeHtml(t("webui_cancel", "Cancel"))}</button>
             ${rm.report ? (() => {
               const issue = `<a class="btn" href="https://github.com/wmbusmeters/wmbusmeters/issues/new" target="_blank" rel="noopener noreferrer">${escapeHtml(t("export_report_open_issue", "Open a new wmbusmeters issue"))}</a>`;
               const ask = `<button class="btn" type="button" data-action="ask-author-report" title="${escapeHtml(t("export_report_ask_hint", "Opens a new question in the add-on's GitHub Discussions with this report filled in. You review it and post it from your own account."))}">${escapeHtml(t("export_report_ask", "Ask the add-on author"))}</button>`;
@@ -4979,7 +5017,7 @@
     // All bands together (as before) or one band at a time.
     const band = state.reBand || "all";
     const bandSwitch = `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">${["all", "T1", "C1", "S1"].map((b) =>
-      `<button class="btn${b === band ? " primary" : ""}" style="padding:4px 12px;font-size:12px;" data-action="re-band" data-band="${b}"${b === band ? " disabled" : ""}>${escapeHtml(b === "all" ? t("re_band_all", "All bands") : b)}</button>`).join("")}</div>
+      `<button class="btn sm${b === band ? " primary" : ""}" data-action="re-band" data-band="${b}"${b === band ? " disabled" : ""}>${escapeHtml(b === "all" ? t("re_band_all", "All bands") : b)}</button>`).join("")}</div>
       ${band !== "all" ? `<p class="hint" style="margin:8px 0 0;">${escapeHtml(t("re_band_hint", "Only frames received in {band}, and only the boards that listen to it now. Bands are counted separately from this version on, so typical values for a band need {n} days of the same kind first.", {band, n: x.min_samples || 3}))}</p>` : ""}`;
     const titleCard = `<div class="card"><h2>${escapeHtml(t("re_title", "Radio environment"))}</h2>
         <p class="hint">${escapeHtml(t("re_intro", "How busy the air around your boards is, compared with the same hour on earlier days of the same kind. It changes nothing in reception."))}</p>${bandSwitch}</div>`;
@@ -5215,7 +5253,7 @@
           : `<span class="pill muted">${escapeHtml(t("xdrv_not_nda", "In backups"))}</span>`}</td>
         <td>${status}</td>
         <td>${meters}</td>
-        <td><button class="btn" data-action="xdrv-delete" data-name="${escapeHtml(f.name)}"${state.xdrvBusy ? " disabled" : ""}>${escapeHtml(t("xdrv_delete", "Remove"))}</button></td>
+        <td><button class="btn danger" data-action="xdrv-delete" data-name="${escapeHtml(f.name)}"${state.xdrvBusy ? " disabled" : ""}>${escapeHtml(t("xdrv_delete", "Remove"))}</button></td>
       </tr>`;
     }).join("");
     return `<div class="xdrv-page">

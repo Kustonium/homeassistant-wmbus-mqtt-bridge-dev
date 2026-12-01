@@ -387,11 +387,16 @@ button {
 }
 
 .nav-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 20px;
+  height: 18px;
   color: var(--accent-strong);
-  text-align: center;
-  font-size: 12px;
-  font-weight: 800;
+}
+
+.nav-ico svg {
+  display: block;
 }
 
 .sidebar-foot {
@@ -934,6 +939,11 @@ tr:last-child td {
   flex-wrap: wrap;
 }
 
+/* Button system. One base (.btn = secondary) and three variants:
+   .primary        the one main action of a card or section
+   .danger         removes something or cannot be undone
+   .danger-outline risky but reversible (restarting the add-on)
+   .sm is a size, not a variant: dense rows and toggle groups. */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -954,13 +964,15 @@ tr:last-child td {
   border-color: var(--border-btn-hover);
 }
 
-.btn:disabled,
-.btn:disabled:hover {
-  cursor: not-allowed;
-  background: var(--surface-row);
-  border-color: var(--border-btn-disabled);
-  color: var(--text-btn-disabled);
-  opacity: 1;
+.btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.btn.sm {
+  min-height: 28px;
+  padding: 3px 10px;
+  font-size: 12px;
 }
 
 .btn.primary {
@@ -969,20 +981,38 @@ tr:last-child td {
   color: var(--white);
 }
 
+.btn.primary:hover {
+  border-color: var(--accent-strong);
+}
+
 .btn.danger {
   background: var(--btn-danger-bg);
   border-color: var(--status-bad-border);
   color: var(--status-bad-pale-text);
 }
 
-.btn.ghost {
-  background: transparent;
+.btn.danger:hover {
+  border-color: var(--bad);
 }
 
-.btn.warn {
-  background: var(--btn-warn-bg);
-  border-color: var(--status-warn-edge);
-  color: var(--status-warn-pale-text);
+.btn.danger-outline {
+  background: transparent;
+  border-color: var(--status-bad-border);
+  color: var(--bad);
+}
+
+.btn.danger-outline:hover {
+  background: var(--btn-danger-bg);
+  border-color: var(--bad);
+}
+
+.btn:disabled,
+.btn:disabled:hover {
+  cursor: not-allowed;
+  background: var(--surface-row);
+  border-color: var(--border-btn-disabled);
+  color: var(--text-btn-disabled);
+  opacity: 1;
 }
 
 .notice {
