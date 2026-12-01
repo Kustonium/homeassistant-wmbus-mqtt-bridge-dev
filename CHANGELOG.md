@@ -1,3 +1,9 @@
+## 1.6.30-dev.550
+
+### Added
+- menu icons, one button system, one banner for boards without settings (5e72e61)
+- skins - dark, light, auto and high contrast (187663a)
+
 ## 1.6.30-dev.549
 
 ### Added
