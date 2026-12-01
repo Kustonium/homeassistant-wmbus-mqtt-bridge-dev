@@ -103,6 +103,45 @@
     try { window.localStorage.setItem(LS_CAND_SORT_KEY, JSON.stringify(v)); } catch (_) {}
   }
 
+  // Skins: dark (default), light, auto (follows the system) and contrast. The
+  // choice is kept per browser; index.html applies it before the first paint
+  // and this code keeps it in sync afterwards. Only light and contrast have a
+  // block in app.css, auto resolves to light or to the default dark one.
+  const LS_THEME_KEY = "wmbus-webui-theme";
+  const THEME_MODES = ["dark", "light", "auto", "contrast"];
+  function loadThemeMode() {
+    try {
+      const v = window.localStorage.getItem(LS_THEME_KEY);
+      if (THEME_MODES.includes(v)) return v;
+    } catch (_) {}
+    return "dark";
+  }
+  function systemPrefersLight() {
+    try { return window.matchMedia("(prefers-color-scheme: light)").matches; } catch (_) { return false; }
+  }
+  function applyTheme(mode) {
+    const theme = mode === "auto" ? (systemPrefersLight() ? "light" : "dark") : mode;
+    document.documentElement.setAttribute("data-theme", theme === "light" || theme === "contrast" ? theme : "dark");
+  }
+  function setThemeMode(mode) {
+    if (!THEME_MODES.includes(mode)) mode = "dark";
+    try { window.localStorage.setItem(LS_THEME_KEY, mode); } catch (_) {}
+    applyTheme(mode);
+    render();
+  }
+  window.__setTheme = setThemeMode;
+  try {
+    const themeQuery = window.matchMedia("(prefers-color-scheme: light)");
+    const onSystemTheme = () => {
+      if (loadThemeMode() !== "auto") return;
+      applyTheme("auto");
+      render();
+    };
+    if (themeQuery.addEventListener) themeQuery.addEventListener("change", onSystemTheme);
+    else if (themeQuery.addListener) themeQuery.addListener(onSystemTheme);
+  } catch (_) {}
+  applyTheme(loadThemeMode());
+
   const state = {
     route: currentRoute(),
     data: null,
@@ -3995,7 +4034,22 @@
     const cfg = model.cfg || {};
     const mqtt = model.mqtt || {};
     const meta = data.meta || {};
+    const themeMode = loadThemeMode();
+    const themeLabels = {
+      dark: t("theme_dark", "Dark"),
+      light: t("theme_light", "Light"),
+      auto: t("theme_auto", "Auto (system)"),
+      contrast: t("theme_contrast", "High contrast"),
+    };
     return `
+      <section class="section">
+        <div class="section-head"><h2>${escapeHtml(t("theme_title", "Appearance"))}</h2></div>
+        <div class="field" style="max-width:320px;">
+          <label for="theme-select">${escapeHtml(t("theme_label", "Skin"))}</label>
+          <select id="theme-select" onchange="window.__setTheme(this.value)">${THEME_MODES.map(m => `<option value="${m}"${m === themeMode ? " selected" : ""}>${escapeHtml(themeLabels[m])}</option>`).join("")}</select>
+        </div>
+        <p class="hint" style="margin-top:8px;">${escapeHtml(t("theme_hint", "Applies at once and is remembered in this browser. Auto follows the light or dark setting of your system."))}</p>
+      </section>
       <section class="section grid two">
         <div>
           <div class="section-head"><h2>${escapeHtml(t("webui_runtime", "Runtime"))}</h2></div>
@@ -5039,7 +5093,16 @@
     const hMax = heatVals.length ? heatVals[heatVals.length - 1] : 0;
     const hMed = heatVals.length ? (heatVals.length % 2 ? heatVals[(heatVals.length - 1) / 2]
       : (heatVals[heatVals.length / 2 - 1] + heatVals[heatVals.length / 2]) / 2) : 0;
-    const HC = [[210, 170, 40], [63, 185, 80], [235, 80, 70]];  // min, median, max
+    // Colours come from the skin (--heat-*), read now so a skin change shows
+    // on the next render; the numbers are the fallback if a value is unreadable.
+    const cssRgb = (name, fallback) => {
+      try {
+        const m = /^#([0-9a-f]{6})$/i.exec(getComputedStyle(document.documentElement).getPropertyValue(name).trim());
+        if (m) return [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16));
+      } catch (_) {}
+      return fallback;
+    };
+    const HC = [cssRgb("--heat-min", [210, 170, 40]), cssRgb("--heat-median", [63, 185, 80]), cssRgb("--heat-max", [235, 80, 70])];  // min, median, max
     const mix = (a, b, f) => `rgb(${a.map((c, i) => Math.round(c + (b[i] - c) * f)).join(",")})`;
     const heatColor = v => {
       if (hMax <= hMin) return mix(HC[1], HC[1], 0);
