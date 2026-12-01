@@ -851,10 +851,10 @@ button {
 
 .flag-en {
   background:
-    linear-gradient(90deg, transparent 42%, var(--white) 42% 58%, transparent 58%),
-    linear-gradient(transparent 35%, var(--white) 35% 65%, transparent 65%),
     linear-gradient(90deg, transparent 46%, var(--flag-en-red) 46% 54%, transparent 54%),
     linear-gradient(transparent 43%, var(--flag-en-red) 43% 57%, transparent 57%),
+    linear-gradient(90deg, transparent 42%, var(--white) 42% 58%, transparent 58%),
+    linear-gradient(transparent 35%, var(--white) 35% 65%, transparent 65%),
     linear-gradient(32deg, transparent 44%, var(--white) 44% 56%, transparent 56%),
     linear-gradient(-32deg, transparent 44%, var(--white) 44% 56%, transparent 56%),
     var(--flag-en-blue);
