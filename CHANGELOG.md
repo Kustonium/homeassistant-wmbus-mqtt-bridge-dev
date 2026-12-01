@@ -1,3 +1,11 @@
+## 1.6.30-dev.549
+
+### Added
+- menu icons, one button system, one banner for boards without settings (5e72e61)
+
+### Changed
+- merge near-identical colour shades (c36264e)
+
 ## 1.6.30-dev.548
 
 ### Changed
