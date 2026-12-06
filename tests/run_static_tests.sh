@@ -66,4 +66,5 @@ python3 -m unittest tests/test_webui_drivers.py -v
 python3 -m unittest tests/test_webui_color_tokens.py -v
 python3 -m unittest tests/test_ask_author_unknown_meter.py -v
 python3 -m unittest tests/test_driver_mvts.py -v
+python3 -m unittest tests/test_driver_fields_external.py -v
 python3 -m unittest tests/test_log_export.py -v
