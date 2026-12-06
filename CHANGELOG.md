@@ -1,3 +1,9 @@
+## 1.6.31-dev.554
+
+### Fixed
+- keep templated field names; Discovery reads external_* drivers too (1f9bdcc)
+- list the fields of an external_* driver (04d3899)
+
 ## 1.6.31-dev.553
 
 ### Fixed
