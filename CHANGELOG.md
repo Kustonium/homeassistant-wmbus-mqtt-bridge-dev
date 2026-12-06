@@ -1,3 +1,8 @@
+## 1.6.31-dev.553
+
+### Fixed
+- list the fields of an external_* driver (04d3899)
+
 ## 1.6.31-dev
 
 <!-- PROMOTE-CHANGELOG-REQUIRED: replace this placeholder with release notes before promoting. -->
