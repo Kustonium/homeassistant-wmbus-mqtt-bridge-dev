@@ -422,6 +422,64 @@ else
   fail "catalog: templated entry did not match consumption_at_history_7_m3"
 fi
 
+# --- an external_* driver and the lines that are not fields ------------------
+# wmbusmeters 3.1.1 (2026-12-06): a user's driver is known only with
+# --driversdir before --listfields ("No such driver" otherwise), and warnings
+# about a driver and "-- …" notes come on stdout with the fields. A template
+# may hold single spaces ({storage_counter - 1 counter}).
+STUB2_BIN="${WORK_DIR}/wmbusmeters2"
+cat > "${STUB2_BIN}" <<'STUB'
+#!/usr/bin/env bash
+dir=""; drv=""
+for a in "$@"; do
+  case "$a" in
+    --driversdir=*) [[ -z "${drv}" ]] || exit 9; dir="${a#*=}" ;;
+    --listfields=*) drv="${a#*=}" ;;
+  esac
+done
+if [[ "${drv}" == external_* && ! -f "${dir}/${drv}.xmq" ]]; then
+  echo "No such driver ${drv}"; exit 1
+fi
+cat <<'OUT'
+Warning! Ignoring calculated field x because parse failed:
+target_m3+current_m3
+^~~~~
+                                  id  The meter id number.
+                           ext_total_m3  Total from the user's driver.
+consumption_at_history_{storage_counter - 1 counter}_m3  Historic value.
+-- See the driver source for further information.
+OUT
+STUB
+chmod +x "${STUB2_BIN}"
+EXT_DRIVERS_DIR="${WORK_DIR}/ext_drivers"
+mkdir -p "${EXT_DRIVERS_DIR}"
+: > "${EXT_DRIVERS_DIR}/external_stub.xmq"
+# shellcheck disable=SC2034
+WMBUSMETERS_BIN="${STUB2_BIN}"
+load_field_catalog "external_stub"
+load_field_catalog "external_absent"
+
+assert_catalog2() {
+  local key="$1" expect="$2"
+  local got="${FIELD_CATALOG[${key}]-<missing>}"
+  if [[ "${got}" == "${expect}" ]]; then
+    pass "catalog2: ${key}"
+  else
+    fail "catalog2: ${key} -> '${got}' (expected '${expect}')"
+  fi
+}
+assert_catalog2 "external_stub|ext_total_m3" "Total from the user's driver."
+assert_catalog2 "external_stub|consumption_at_history_{storage_counter - 1 counter}_m3" "Historic value."
+assert_catalog2 "external_stub|target_m3+current_m3" "<missing>"
+assert_catalog2 "external_stub|^~~~~" "<missing>"
+assert_catalog2 "external_stub|-- See the driver source for further information." "<missing>"
+assert_catalog2 "external_absent|id" "<missing>"
+if [[ -z "$(printf '%s\n' "${!FIELD_CATALOG[@]}" | grep -E '^external_stub\|Warning')" ]]; then
+  pass "catalog2: warning lines are not fields"
+else
+  fail "catalog2: a warning line landed in the catalog"
+fi
+
 # --- field descriptions become an entity attribute ---------------------------
 # FIELD_CATALOG is normally filled by load_field_catalog() from
 # `wmbusmeters --listfields`; the test fills it directly, which is the same

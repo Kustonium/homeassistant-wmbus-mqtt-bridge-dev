@@ -2046,6 +2046,16 @@ NON_ENTITY_FIELDS: dict[str, str] = {
 }
 
 
+# A field name in `wmbusmeters --listfields` output. Checked on wmbusmeters
+# 3.1.1 (2026-12-06): all 2777 names of the 131 built-in drivers match; the
+# warnings and "-- …" notes it prints on the same stream do not.
+LISTED_FIELD_NAME_RE = re.compile(r"[A-Za-z0-9_]*(?:\{[^{}]+\}[A-Za-z0-9_]*)*")
+
+
+def is_listed_field_name(name: str) -> bool:
+    return bool(LISTED_FIELD_NAME_RE.fullmatch(name)) and bool(re.search(r"[A-Za-z0-9]", name))
+
+
 def driver_fields(driver: str) -> tuple[bool, list[dict], str]:
     """Return (ok, [{"name":…, "description":…}], error) for one driver."""
     driver = (driver or "").strip()
@@ -2098,9 +2108,10 @@ def driver_fields(driver: str) -> tuple[bool, list[dict], str]:
         parts = re.split(r"\s{2,}", stripped, maxsplit=1)
         name = parts[0].strip()
         # wmbusmeters prints warnings about a driver (e.g. a calculated field
-        # it cannot parse, or "No such driver") on stdout too; a field name is
-        # one plain word.
-        if not re.fullmatch(r"[A-Za-z0-9_]+", name):
+        # it cannot parse, or "No such driver") and driver notes ("-- …") on
+        # stdout too. A field name is a word, possibly with {…} templates
+        # (consumption_{storage_counter - 1 counter}_m3).
+        if not is_listed_field_name(name):
             continue
         fields.append({
             "name": name,
