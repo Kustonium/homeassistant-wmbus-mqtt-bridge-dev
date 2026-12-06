@@ -42,7 +42,9 @@ FAKE = textwrap.dedent("""\
             d = a.split("=", 1)[1]
         elif a.startswith("--listfields="):
             drv = a.split("=", 1)[1]
-    known = {"mkradio3": ["total_m3"]}
+    known = {"mkradio3": ["total_m3"],
+             "evo868": ["consumption_at_history_{storage_counter - 1 counter}_m3",
+                        "history_{storage_counter-7counter}_date"]}
     if d:
         for f in sorted(os.listdir(d)):
             t = open(os.path.join(d, f), encoding="utf-8").read()
@@ -59,6 +61,7 @@ FAKE = textwrap.dedent("""\
     print("           id  The meter id number.")
     for name in known[drv]:
         print("%13s  Field %s." % (name, name))
+    print("-- See the driver source for further information.")
 """)
 
 
@@ -101,6 +104,26 @@ class ExternalDriverFields(unittest.TestCase):
 
     def test_builtin_driver_unchanged(self):
         self.assertEqual(self.names("mkradio3"), ["id", "total_m3"])
+
+    def test_templated_names_are_kept_and_notes_dropped(self):
+        # Regression of 04d3899: its plain-word filter dropped {…} templates.
+        self.assertEqual(self.names("evo868"), [
+            "id", "consumption_at_history_{storage_counter - 1 counter}_m3",
+            "history_{storage_counter-7counter}_date"])
+
+    def test_discovery_catalog_reads_external_driver(self):
+        import wmbus_discovery as wd
+        self.write_driver("total_m3")
+        cfg = wd.Config({"WMBUSMETERS_BIN": webui.WMBUSMETERS_BIN,
+                         "EXT_DRIVERS_DIR": str(webui.EXT_DRIVERS_DIR)})
+        disc = wd.Discovery(cfg, seen_avg=lambda mid: 0)
+        self.assertEqual(sorted(disc._load_catalog("external_test")), ["id", "total_m3"])
+        self.assertEqual(disc._load_catalog("external_absent"), {})
+        self.assertEqual(sorted(disc._load_catalog("evo868")), [
+            "consumption_at_history_{storage_counter - 1 counter}_m3",
+            "history_{storage_counter-7counter}_date", "id"])
+        self.assertEqual(disc.field_description("evo868", "history_3_date"),
+                         "Field history_{storage_counter-7counter}_date.")
 
     def test_missing_external_file_is_refused_without_running(self):
         ok, fields, err = webui.driver_fields("external_test")
