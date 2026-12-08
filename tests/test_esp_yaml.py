@@ -99,5 +99,71 @@ class GenerateTest(unittest.TestCase):
         self.assertRegex(tag, r"^[0-9]+\.[0-9]+(\.[0-9]+)?$")
 
 
+def _required_pins(chip):
+    """The chip's required pins, filled with the catalog's own example values."""
+    c = esp_yaml.catalog()["custom"][chip]
+    return {p["name"]: p["example"] for p in c["spi_pins"] + c["pins"] if p["required"]}
+
+
+class SnippetTest(unittest.TestCase):
+    def test_every_chip_generates_a_radio_only_snippet(self):
+        cat = esp_yaml.catalog()
+        self.assertTrue(cat["custom"])
+        for chip in cat["custom"]:
+            with self.subTest(chip=chip):
+                pins = _required_pins(chip)
+                r = esp_yaml.generate({"preset": "custom", "radio_type": chip, **pins})
+                text = r["yaml"]
+                self.assertTrue(r["snippet"])
+                self.assertEqual(r["filename"], f"wmbus-{chip.lower()}-snippet.yaml")
+                self.assertIn(f"github://Kustonium/esphome-wmbus-bridge-rawonly@{cat['tag']}", text)
+                for top in ("esphome", "esp32", "wifi", "api", "ota", "substitutions"):
+                    self.assertIsNone(re.search(rf"^{top}:", text, re.M), top)
+                self.assertEqual(len(re.findall(r"^debug:", text, re.M)), 1)
+                if yaml is not None:
+                    doc = _parse(text)
+                    radio = doc["wmbus_radio"]
+                    self.assertEqual(radio["radio_type"], chip)
+                    for name, value in pins.items():
+                        block = doc["spi"] if name in esp_yaml.SPI_PINS else radio
+                        got = block[name]
+                        got = got["number"] if isinstance(got, dict) else got
+                        self.assertEqual(str(got).upper(), value.upper(), name)
+
+    def test_empty_optional_pin_is_left_out_and_bare_number_accepted(self):
+        cat = esp_yaml.catalog()["custom"]
+        chip = next((c for c, v in cat.items() if any(not p["required"] for p in v["pins"])), None)
+        if chip is None:
+            self.skipTest("no chip with optional pins")
+        optional = [p["name"] for p in cat[chip]["pins"] if not p["required"]]
+        r = esp_yaml.generate({"preset": "custom", "radio_type": chip, **_required_pins(chip),
+                               **{name: "" for name in optional}})
+        for name in optional:
+            self.assertNotIn(f"  {name}:", r["yaml"])
+        pins = _required_pins(chip)
+        pins["cs_pin"] = pins["cs_pin"].upper().replace("GPIO", "")
+        text = esp_yaml.generate({"preset": "custom", "radio_type": chip, **pins})["yaml"]
+        self.assertRegex(text, r"cs_pin: GPIO[0-9]+")
+
+    def test_sx1262_without_tcxo_turns_the_error_clearing_off(self):
+        if "SX1262" not in esp_yaml.catalog()["custom"]:
+            self.skipTest("no SX1262 preset")
+        text = esp_yaml.generate({"preset": "custom", "radio_type": "SX1262",
+                                  **_required_pins("SX1262"), "has_tcxo": "false"})["yaml"]
+        self.assertIn("  has_tcxo: false", text)
+        self.assertNotRegex(text, r"clear_device_errors_on_boot: true")
+
+    def test_bad_snippet_input_is_refused(self):
+        chip = next(iter(esp_yaml.catalog()["custom"]))
+        pins = _required_pins(chip)
+        names = list(pins)
+        cases = [{"radio_type": "XX"}, {names[0]: "x"}, {names[0]: "GPIO49"}, {names[-1]: ""},
+                 {names[0]: pins[names[1]]}]
+        for bad in cases:
+            with self.subTest(bad=bad):
+                with self.assertRaises(esp_yaml.GeneratorError):
+                    esp_yaml.generate({"preset": "custom", "radio_type": chip, **pins, **bad})
+
+
 if __name__ == "__main__":
     unittest.main()

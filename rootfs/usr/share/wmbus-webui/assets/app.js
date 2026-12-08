@@ -6144,6 +6144,22 @@
     };
   }
 
+  // Own (DIY) board: only the radio half is generated, built on the preset of
+  // the same chip; the pins are typed in. Empty optional pins are left out,
+  // empty module options keep the preset's value.
+  function eyCustomFormFor(chip) {
+    const custom = state.ey?.custom || {};
+    const name = custom[chip] ? chip : Object.keys(custom)[0];
+    const c = custom[name] || {};
+    const tpl = asArray(state.ey?.presets).find(p => p.id === c.template);
+    const form = {...eyFormFor(tpl), preset: "custom", radio_type: name || ""};
+    delete form.devicename;
+    delete form.friendly_name;
+    for (const p of [...asArray(c.spi_pins), ...asArray(c.pins)]) form[p.name] = "";
+    for (const k of Object.keys(c.module_options || {})) form[k] = "";
+    return form;
+  }
+
   async function generateEspYaml() {
     if (state.eyBusy || !state.eyForm) return;
     state.eyBusy = true;
@@ -6174,9 +6190,30 @@
     const opts = x.options || {};
     const sel = (field, choices, cur) => `<select id="ey-${field}" data-ey-field="${field}">${choices.map(c =>
       `<option value="${escapeHtml(String(c))}"${String(c) === String(cur) ? " selected" : ""}>${escapeHtml(String(c))}</option>`).join("")}</select>`;
+    const custom = x.custom || {};
+    const hasCustom = Object.keys(custom).length > 0;
     const presetSel = `<select id="ey-preset" data-ey-field="preset">${x.presets.map(p =>
-      `<option value="${escapeHtml(p.id)}"${p.id === f.preset ? " selected" : ""}>${escapeHtml(p.label)}</option>`).join("")}</select>`;
+      `<option value="${escapeHtml(p.id)}"${p.id === f.preset ? " selected" : ""}>${escapeHtml(p.label)}</option>`).join("")}${hasCustom
+      ? `<option value="custom"${f.preset === "custom" ? " selected" : ""}>${escapeHtml(t("ey_custom", "Own board (DIY) - radio part only"))}</option>` : ""}</select>`;
     const field = (id, label, input) => `<div class="field"><label for="ey-${id}">${escapeHtml(label)}</label>${input}</div>`;
+    const isCustom = f.preset === "custom" && hasCustom;
+    const chip = isCustom ? (custom[f.radio_type] || {}) : {};
+    const pinInput = p => field(p.name, `${p.name} - ${p.required ? t("ey_pin_required", "required") : t("ey_pin_optional", "optional, leave empty if not wired")}`,
+      `<input id="ey-${p.name}" data-ey-field="${p.name}" maxlength="8" placeholder="${escapeHtml(p.example || "")}" value="${escapeHtml(f[p.name] || "")}">`);
+    const moduleSel = (name, meta) => `<select id="ey-${name}" data-ey-field="${name}"><option value="">${escapeHtml(t("ey_default", "default: {value}", {value: String(meta.default)}))}</option>${asArray(meta.choices).map(c =>
+      `<option value="${escapeHtml(String(c))}"${String(c) === String(f[name]) ? " selected" : ""}>${escapeHtml(String(c))}</option>`).join("")}</select>`;
+    const customFields = isCustom ? `
+        <ol class="hint">
+          <li>${escapeHtml(t("ey_custom_step1", "In ESPHome create a new device for your ESP32 (New device). It gives you the base: board, Wi-Fi, API and OTA."))}</li>
+          <li>${escapeHtml(t("ey_custom_step2", "Type in the pins your radio module is wired to, generate and paste the result at the end of that YAML."))}</li>
+          <li>${escapeHtml(t("ey_custom_step3", "Press Validate in ESPHome. It checks the pins against your ESP32 before anything is installed."))}</li>
+        </ol>
+        <div class="form-grid">
+          ${field("radio_type", t("ey_radio_type", "Radio chip"), sel("radio_type", Object.keys(custom), f.radio_type))}
+          ${asArray(chip.spi_pins).map(pinInput).join("")}
+          ${asArray(chip.pins).map(pinInput).join("")}
+          ${Object.entries(chip.module_options || {}).map(([name, meta]) => field(name, name, moduleSel(name, meta))).join("")}
+        </div>` : "";
     const r = state.eyResult;
     const result = r ? `<div class="card">
         <p class="hint">${escapeHtml(t("ey_secrets", "Your ESPHome secrets.yaml needs these entries:"))}
@@ -6192,14 +6229,14 @@
         <p class="hint">${escapeHtml(t("ey_pinned", "The YAML uses component version {tag}, the one these presets come from.", {tag: x.tag || "?"}))}</p>
         <div class="form-grid">
           ${field("preset", t("ey_board", "Board"), presetSel)}
-          ${field("devicename", `${t("ey_devicename", "Device name (ESPHome)")} - ${t("ey_devicename_hint", "lowercase letters, digits and -")}`,
+          ${isCustom ? "" : `${field("devicename", `${t("ey_devicename", "Device name (ESPHome)")} - ${t("ey_devicename_hint", "lowercase letters, digits and -")}`,
             `<input id="ey-devicename" data-ey-field="devicename" maxlength="31" pattern="[a-z0-9][a-z0-9-]*" value="${escapeHtml(f.devicename || "")}">`)}
           ${field("friendly_name", t("ey_friendly_name", "Display name"),
-            `<input id="ey-friendly_name" data-ey-field="friendly_name" maxlength="120" value="${escapeHtml(f.friendly_name || "")}">`)}
+            `<input id="ey-friendly_name" data-ey-field="friendly_name" maxlength="120" value="${escapeHtml(f.friendly_name || "")}">`)}`}
           ${opts.listen_mode ? field("listen_mode", t("ey_listen_mode", "Listen mode"), sel("listen_mode", opts.listen_mode.choices || [], f.listen_mode)) : ""}
           ${opts.diagnostic_mode ? field("diagnostic_mode", t("ey_diagnostic_mode", "Diagnostics"), sel("diagnostic_mode", opts.diagnostic_mode.choices || [], f.diagnostic_mode)) : ""}
           ${opts.log_language ? field("log_language", t("ey_log_language", "Board log language"), sel("log_language", opts.log_language.choices || [], f.log_language)) : ""}
-        </div>
+        </div>${customFields}
         <label style="display:flex;gap:8px;align-items:center;margin:10px 0;">
           <input type="checkbox" data-ey-field="health"${f.health ? " checked" : ""}> ${escapeHtml(t("ey_health", "Add restart reason, uptime and free memory"))}
         </label>
@@ -7414,9 +7451,13 @@
     const el = event.target.closest && event.target.closest("[data-ey-field]");
     if (!el || !state.eyForm) return;
     const key = el.dataset.eyField;
-    if (key === "preset") {
+    if (key === "preset" && el.value === "custom") {
+      state.eyForm = eyCustomFormFor("");
+    } else if (key === "preset") {
       const preset = asArray(state.ey?.presets).find(p => p.id === el.value);
       state.eyForm = eyFormFor(preset);
+    } else if (key === "radio_type") {
+      state.eyForm = {...eyCustomFormFor(el.value), health: state.eyForm.health};
     } else {
       state.eyForm[key] = el.type === "checkbox" ? el.checked : el.value;
     }

@@ -498,6 +498,11 @@ nahraj. Doplnok nič neukladá za teba.
   potrebuje tvoj `secrets.yaml` v ESPHome.
 - „Pridať dôvod reštartu, čas behu a voľnú pamäť“ (predvolene zapnuté) pridá
   entity ESPHome `debug` a `uptime`.
+- **Vlastná doska (DIY)** na konci zoznamu dosiek je pre dosku mimo šablón.
+  Vytvorí len rádiovú časť (MQTT, čas, SPI a `wmbus_radio`), postavenú na
+  šablóne zvoleného rádiového čipu. Najprv vytvor základ v ESPHome (New device:
+  doska, Wi-Fi, API, OTA), zadaj piny rádiového modulu, vlož výsledok na koniec
+  toho YAML a stlač **Validate**: ESPHome skontroluje piny voči tvojmu ESP32.
 
 ### Záložka Dosky (predtým Diagnostika)
 
