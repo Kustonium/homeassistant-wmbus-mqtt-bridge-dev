@@ -2521,7 +2521,7 @@
     // value_field lives in options.meters, so wired meters have no choice.
     const canPickValue = row.source !== "mbus" && !!savedMeter;
     const valueField = String((savedMeter && savedMeter.value_field) || "");
-    // no_expire lives in options.meters too (issue #193).
+    // no_expire lives in options.meters too (qcaloric HCA issue).
     const noExpire = !!(savedMeter && savedMeter.no_expire);
     const keepRow = canPickValue ? `
         <label style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:11px;"
