@@ -89,6 +89,7 @@ done
 SCENARIO=""
 FAKE_NOW=1790000000
 SEEN_AVG=0
+SEEN_GAP=0
 MARKER="__contract__/scenario"
 SYNC_MARKER="__contract__/sync"
 if [[ "${TRANSPORT}" == "recorder" ]]; then
@@ -120,7 +121,13 @@ else
 fi
 epoch_now() { echo "${FAKE_NOW}"; }
 iso_now() { echo "2026-10-06T08:00:00Z"; }
-status_seen_stats() { printf '%s\t%s\t%s\t%s\n' 12 "${SEEN_AVG}" 3 10; }
+status_seen_stats() {
+  if [[ "${3:-}" == "gap" ]]; then
+    printf '%s\t%s\t%s\t%s\t%s\n' 12 "${SEEN_AVG}" 3 10 "${SEEN_GAP}"
+  else
+    printf '%s\t%s\t%s\t%s\n' 12 "${SEEN_AVG}" 3 10
+  fi
+}
 status_mark_discovery_published() { :; }
 write_status_json() { :; }
 status_meter_seen() { :; }
@@ -138,7 +145,7 @@ chmod +x "${WMBUSMETERS_BIN}"
 # file, written before every decoded telegram.
 export MQTT_PUBLISHER_TEST_STATE="${WORK}/publisher_test_state"
 sync_test_state() {
-  printf '%s\n' "NOW=${FAKE_NOW}" "SEEN_AVG=${SEEN_AVG}" \
+  printf '%s\n' "NOW=${FAKE_NOW}" "SEEN_AVG=${SEEN_AVG}" "SEEN_GAP=${SEEN_GAP}" \
     "DISCOVERY_ENABLED=${DISCOVERY_ENABLED}" "DISCOVERY_RETAIN=${DISCOVERY_RETAIN}" \
     "STATE_RETAIN=${STATE_RETAIN}" "REQUIRE_TIMESTAMP=${REQUIRE_TIMESTAMP}" \
     > "${MQTT_PUBLISHER_TEST_STATE}"
@@ -219,6 +226,17 @@ publish_all
 scenario expire_after; SEEN_AVG=2400
 publish_decoded_json "$(line_for 04913581)"
 SEEN_AVG=0
+
+# A long silence of the last day sets it instead (issue #193): 1.5 x 4 h.
+scenario expire_after_gap; SEEN_GAP=14400
+publish_decoded_json "$(line_for 04913581)"
+SEEN_GAP=0
+
+# A meter set to "never" in the editor: no expire_after on its fields, the
+# status pair keeps it (issue #193).
+scenario no_expire; reset_caches
+METER_EXCLUDE_FIELDS["0abcdbee"]="${METER_NO_EXPIRE_TOKEN}"
+publish_decoded_json "$(line_for 0abcdbee)"
 
 # Disabled Discovery: states only.
 scenario discovery_off; reset_caches; DISCOVERY_ENABLED="false"

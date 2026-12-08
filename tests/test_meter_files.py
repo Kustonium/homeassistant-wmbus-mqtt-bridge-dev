@@ -210,6 +210,16 @@ class MeterFilesTests(unittest.TestCase):
             self.assertTrue(any("amiplus -> sanxing" in ln for ln in out["log"]))
         with self.subTest("no_candidates"):
             self.compare({"meters": METERS[:3]}, candidates=False)
+        with self.subTest("no_expire"):
+            # no_expire rides among the exclude patterns as a token (issue #193).
+            out = self.compare(
+                {"meters": [{"id": "hca", "meter_id": "12345678", "type": "qcaloric", "no_expire": True},
+                            {"id": "hca2", "meter_id": "87654321", "type": "qcaloric", "no_expire": True,
+                             "exclude_fields": "set_date_*"},
+                            {"id": "water", "meter_id": "11223344", "type": "hydrodigit", "no_expire": False}]})
+            self.assertIn("exclude [12345678]=[@no_expire]", out["vars"])
+            self.assertIn("exclude [87654321]=[set_date_* @no_expire]", out["vars"])
+            self.assertNotIn("11223344]=[", out["vars"])
 
     def test_search(self):
         search = "SEARCH_MODE=true SEARCH_EXPECTED_VALUE_M3=12.5"
