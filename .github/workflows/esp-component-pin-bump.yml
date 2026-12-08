@@ -1,0 +1,164 @@
+name: esp-component-pin-bump
+
+# Weekly release check for the ESP component the board YAML generator follows.
+#
+# The generator (rootfs/usr/bin/esp_yaml.py, WebUI tab "Board YAML") keeps no
+# option list of its own. It reads the component's examples/manifest.json,
+# vendored under rootfs/usr/share/wmbus-webui/esp-component/ together with the
+# release tag it came from (tag.txt), and pins every YAML it generates to that
+# tag. This workflow keeps the pair current: every Monday it compares tag.txt
+# with the newest release tag of esphome-wmbus-bridge-rawonly and, when there
+# is a newer one, opens a PR that replaces both files with that release's
+# manifest. The diff of manifest.json in the PR is the list of options and
+# board presets that changed.
+#
+# Merging stays a human decision; tests/test_esp_yaml.py runs on the push to
+# main and generates every preset from the new manifest.
+
+on:
+  schedule:
+    # 05:23 UTC every Monday (odd minute, after the wmbusmeters pin check).
+    - cron: '23 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: esp-component-pin-bump
+  cancel-in-progress: false
+
+env:
+  ESP_REPO: Kustonium/esphome-wmbus-bridge-rawonly
+  COMPONENT_DIR: rootfs/usr/share/wmbus-webui/esp-component
+
+jobs:
+  check-and-pr:
+    name: Check component release tag, open bump PR
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Compare pin with latest component release tag
+        id: check
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          CURRENT="$(tr -d '[:space:]' < "${COMPONENT_DIR}/tag.txt")"
+          if [[ -z "${CURRENT}" ]]; then
+            echo "ERROR: cannot read ${COMPONENT_DIR}/tag.txt" >&2
+            exit 1
+          fi
+          echo "Current pin: ${CURRENT}"
+
+          # The component tags releases as X.Y or X.Y.Z, no prefix.
+          LATEST="$(git ls-remote --tags "https://github.com/${ESP_REPO}.git" \
+            | awk '{print $2}' \
+            | sed -nE 's#^refs/tags/([0-9]+\.[0-9]+(\.[0-9]+)?)$#\1#p' \
+            | sort -uV | tail -n1)"
+          if [[ -z "${LATEST}" ]]; then
+            echo "ERROR: no release tags found in ${ESP_REPO}" >&2
+            exit 1
+          fi
+          echo "Latest component release: ${LATEST}"
+
+          if [[ "${LATEST}" == "${CURRENT}" ]]; then
+            echo "Pin already at the latest release - nothing to do."
+            echo "bump=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ "$(printf '%s\n%s\n' "${CURRENT}" "${LATEST}" | sort -V | tail -n1)" != "${LATEST}" ]]; then
+            echo "Pin ${CURRENT} is newer than the latest tag ${LATEST} - nothing to do."
+            echo "bump=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          BRANCH="ci/bump-esp-component-${LATEST}"
+          if git ls-remote --exit-code origin "refs/heads/${BRANCH}" > /dev/null 2>&1; then
+            echo "Branch ${BRANCH} already exists (bump PR presumably open) - nothing to do."
+            echo "bump=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          {
+            echo "bump=true"
+            echo "tag=${LATEST}"
+            echo "current=${CURRENT}"
+            echo "branch=${BRANCH}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Fetch the release manifest
+        if: steps.check.outputs.bump == 'true'
+        shell: bash
+        env:
+          TAG: ${{ steps.check.outputs.tag }}
+        run: |
+          set -euo pipefail
+          URL="https://raw.githubusercontent.com/${ESP_REPO}/${TAG}/examples/manifest.json"
+          if ! curl -fsSL --retry 3 "${URL}" -o /tmp/manifest.json; then
+            echo "ERROR: ${TAG} has no examples/manifest.json (${URL})." >&2
+            echo "Releases before the manifest existed cannot be followed; the pin stays." >&2
+            exit 1
+          fi
+          python3 - <<'PY'
+          import json, sys
+          m = json.load(open("/tmp/manifest.json", encoding="utf-8"))
+          if m.get("format") != 1 or not m.get("options") or not m.get("presets"):
+              sys.exit("ERROR: manifest has an unexpected shape (format/options/presets)")
+          print(f"manifest ok: {len(m['options'])} options, {len(m['presets'])} presets")
+          PY
+
+      - name: Open bump PR
+        if: steps.check.outputs.bump == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.check.outputs.tag }}
+          CURRENT: ${{ steps.check.outputs.current }}
+          BRANCH: ${{ steps.check.outputs.branch }}
+        run: |
+          set -euo pipefail
+
+          cp /tmp/manifest.json "${COMPONENT_DIR}/manifest.json"
+          printf '%s\n' "${TAG}" > "${COMPONENT_DIR}/tag.txt"
+
+          cat > /tmp/commit-msg.txt <<EOF
+          chore: follow ESP component ${TAG} in the board YAML generator
+
+          Automated weekly check (esp-component-pin-bump.yml): the component
+          published release ${TAG}. The vendored manifest and tag.txt move from
+          ${CURRENT} to ${TAG}, so generated YAML is pinned to ${TAG} and offers
+          exactly the options and board presets of that release.
+          EOF
+
+          cat > /tmp/pr-body.md <<EOF
+          The ESP component published release \`${TAG}\` (was \`${CURRENT}\`).
+
+          \`manifest.json\` and \`tag.txt\` under \`${COMPONENT_DIR}/\` are replaced
+          with that release's \`examples/manifest.json\`. The diff of
+          \`manifest.json\` shows which options, defaults and board presets changed.
+
+          After merging, the static tests generate every preset from the new
+          manifest (tests/test_esp_yaml.py).
+          EOF
+
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout -b "${BRANCH}"
+          git add "${COMPONENT_DIR}/manifest.json" "${COMPONENT_DIR}/tag.txt"
+          if git diff --cached --quiet; then
+            echo "ERROR: nothing changed after writing the new manifest" >&2
+            exit 1
+          fi
+          git commit -F /tmp/commit-msg.txt
+          git push origin "${BRANCH}"
+
+          gh pr create \
+            --base main \
+            --head "${BRANCH}" \
+            --assignee Kustonium \
+            --title "chore: follow ESP component ${TAG} in the board YAML generator" \
+            --body-file /tmp/pr-body.md

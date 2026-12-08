@@ -515,6 +515,20 @@ Beispielkonfigurationen haben es an. Ohne es funktioniert der Rest des Tabs, und
 die Tabelle zeigt den `diagnostic_mode` jeder Platine. Die Zählungen liegen 15 Tage lang in
 `/data/radio_env_hours.json` (einige KB). Nur Anzeige.
 
+### Tab Platinen-YAML (PLATINEN-YAML)
+
+Erstellt die ESPHome-Konfiguration für eine neue Empfängerplatine. Platine,
+Gerätename, Empfangsmodus, Umfang der Diagnose und Sprache des Logs wählen, dann
+**Erzeugen**. Das Ergebnis in ESPHome in Home Assistant kopieren (oder
+herunterladen), prüfen und installieren. Das Add-on speichert nichts für dich.
+
+- Platinen und alle erlaubten Werte stammen aus der Komponente selbst, aus der
+  im Tab genannten Version; das erzeugte YAML ist an diese Version gebunden.
+- WLAN und MQTT bleiben `!secret`-Einträge; der Tab nennt die Namen, die deine
+  ESPHome-`secrets.yaml` braucht.
+- „Neustartgrund, Laufzeit und freien Speicher hinzufügen“ (standardmäßig an)
+  fügt ESPHome-Entitäten `debug` und `uptime` hinzu.
+
 ### Tab Platinen (früher Diagnose)
 
 Oben eine Kachel je Platine mit den Einstellungen, die die Platine vom Add-on

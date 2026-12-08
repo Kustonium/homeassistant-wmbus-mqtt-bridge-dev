@@ -41,6 +41,7 @@ python3 -m unittest tests/test_meter_rename.py -v
 python3 -m unittest tests/test_module_meter_id.py -v
 python3 -m unittest tests/test_bridge_ledger.py -v
 python3 -m unittest tests/test_radio_env.py -v
+python3 -m unittest tests/test_esp_yaml.py -v
 python3 -m unittest tests/test_board_lights.py -v
 python3 -m unittest tests/test_board_settings.py -v
 python3 -m unittest tests/test_mqtt_publisher.py -v

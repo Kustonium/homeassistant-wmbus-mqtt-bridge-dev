@@ -47,6 +47,7 @@ jobs:
             .github/workflows/static-tests.yml \
             .github/workflows/changelog-draft.yml \
             .github/workflows/wmbusmeters-pin-bump.yml \
+            .github/workflows/esp-component-pin-bump.yml \
             .github/dependabot.yml \
             config.yaml \
             repository.yaml

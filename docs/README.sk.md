@@ -485,6 +485,20 @@ zapnutý. Bez neho zvyšok záložky funguje a tabuľka ukazuje `diagnostic_mode
 každej dosky. Počty sa držia 15 dní v
 `/data/radio_env_hours.json` (niekoľko KB). Len zobrazenie.
 
+### Záložka YAML dosky (YAML DOSKY)
+
+Zostaví konfiguráciu ESPHome pre novú prijímaciu dosku. Vyber dosku, názov
+zariadenia, režim príjmu, rozsah diagnostiky a jazyk logu, potom **Vytvoriť**.
+Výsledok skopíruj do ESPHome v Home Assistante (alebo stiahni), skontroluj a
+nahraj. Doplnok nič neukladá za teba.
+
+- Dosky a všetky povolené hodnoty pochádzajú zo samotného komponentu, z verzie
+  uvedenej v záložke; vytvorený YAML je na túto verziu pripnutý.
+- Wi-Fi a MQTT zostávajú položkami `!secret`; záložka uvádza názvy, ktoré
+  potrebuje tvoj `secrets.yaml` v ESPHome.
+- „Pridať dôvod reštartu, čas behu a voľnú pamäť“ (predvolene zapnuté) pridá
+  entity ESPHome `debug` a `uptime`.
+
 ### Záložka Dosky (predtým Diagnostika)
 
 Hore dlaždica každej dosky s nastaveniami, ktoré doska dovolí meniť z doplnku:

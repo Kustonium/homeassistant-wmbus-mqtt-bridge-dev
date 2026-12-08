@@ -508,6 +508,22 @@ from the received frames, and the board table shows each board's
 in `/data/radio_env_hours.json` (a few kilobytes). Display only: nothing in
 reception changes.
 
+### Board YAML tab (BOARD YAML)
+
+Builds the ESPHome configuration for a new receiver board. Pick the board, a
+device name, the listen mode, how much diagnostics it sends and the language of
+its log, then **Generate**. Copy the result into ESPHome in Home Assistant (or
+download it), check it and install it. The add-on writes nothing for you.
+
+- The boards and every allowed value come from the component itself, from the
+  release named on the tab; the generated YAML is pinned to that release, so
+  nothing offered can be unknown to the firmware it compiles.
+- Wi-Fi and MQTT stay `!secret` entries; the tab lists the names your ESPHome
+  `secrets.yaml` needs.
+- "Add restart reason, uptime and free memory" (on by default) adds ESPHome
+  `debug` and `uptime` entities, so an unexpected restart can be explained from
+  Home Assistant.
+
 ### Boards tab (formerly Diagnostics)
 
 On top, a tile per board with the settings the board lets the add-on change.
