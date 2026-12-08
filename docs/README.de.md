@@ -528,6 +528,12 @@ herunterladen), prüfen und installieren. Das Add-on speichert nichts für dich.
   ESPHome-`secrets.yaml` braucht.
 - „Neustartgrund, Laufzeit und freien Speicher hinzufügen“ (standardmäßig an)
   fügt ESPHome-Entitäten `debug` und `uptime` hinzu.
+- **Eigene Platine (Eigenbau)** am Ende der Platinenliste ist für eine Platine
+  ohne Vorlage. Erzeugt wird nur der Funkteil (MQTT, Zeit, SPI und
+  `wmbus_radio`), auf Basis der Vorlage des gewählten Funkchips. Zuerst in
+  ESPHome die Basis anlegen (New device: Board, WLAN, API, OTA), die Pins des
+  Funkmoduls eintragen, das Ergebnis am Ende dieses YAML einfügen und
+  **Validate** drücken: ESPHome prüft die Pins für deinen ESP32.
 
 ### Tab Platinen (früher Diagnose)
 

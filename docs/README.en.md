@@ -523,6 +523,12 @@ download it), check it and install it. The add-on writes nothing for you.
 - "Add restart reason, uptime and free memory" (on by default) adds ESPHome
   `debug` and `uptime` entities, so an unexpected restart can be explained from
   Home Assistant.
+- **Own board (DIY)** at the end of the board list is for a board that is not
+  among the presets. It generates only the radio half (MQTT, time, SPI and
+  `wmbus_radio`), built on the preset of the chosen radio chip. Create the base
+  in ESPHome first (New device: board, Wi-Fi, API, OTA), type in the pins your
+  radio module is wired to, paste the result at the end of that YAML and press
+  **Validate**: ESPHome checks the pins against your ESP32.
 
 ### Boards tab (formerly Diagnostics)
 

@@ -523,6 +523,12 @@ sprawdź i wgraj. Dodatek niczego za Ciebie nie zapisuje.
 - „Dodaj przyczynę restartu, czas pracy i wolną pamięć” (domyślnie włączone)
   dodaje encje ESPHome `debug` i `uptime`, żeby niespodziewany restart dało się
   wyjaśnić z Home Assistant.
+- **Własna płytka (składak)** na końcu listy płytek jest dla płytki spoza
+  gotowych zestawów. Generuje tylko część radiową (MQTT, czas, SPI i
+  `wmbus_radio`), opartą na zestawie wybranego układu radiowego. Najpierw utwórz
+  bazę w ESPHome (New device: płytka, Wi-Fi, API, OTA), wpisz piny, do których
+  podłączony jest moduł radiowy, wklej wynik na koniec tego YAML i naciśnij
+  **Validate**: ESPHome sprawdzi piny względem Twojego ESP32.
 
 ### Zakładka Płytki (dawniej Diagnostyka)
 
