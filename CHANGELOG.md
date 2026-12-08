@@ -1,3 +1,8 @@
+## 1.6.33-dev.558
+
+### Added
+- Board YAML tab builds a board's ESPHome config (4ca24ea)
+
 ## 1.6.33-dev
 
 <!-- PROMOTE-CHANGELOG-REQUIRED: replace this placeholder with release notes before promoting. -->
