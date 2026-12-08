@@ -786,6 +786,31 @@ class CandidateRefreshTest(unittest.TestCase):
         self.assertEqual("\t".join(map(str, stats)) + "\n", self._bash_stats(t))
         self.assertEqual(stats[1], 3600)
 
+    def test_longest_gap_of_the_day_matches_status_seen_stats(self):
+        # Every 4 min since 25 h ago, with a 9 h night pause that ended 10 h
+        # ago; before that a 24 h pause that ended 25 h ago (out of the day),
+        # and a duplicate within 2 s: the gap is the night, as in bash's fifth
+        # column (issue #193).
+        t = int(self.clock[0])
+        night_end = t - 36000
+        night_start = night_end - 32400
+        rows = [t - 90000 - 86400] + list(range(t - 90000, night_start + 1, 240)) \
+            + [night_end + 240 * n for n in range(100)] + [night_end + 1]
+        rows.sort()
+        (self.d / "seen").write_text("".join(f"11223344\tmeter\t{ts}\n" for ts in rows))
+        lib = ROOT / "rootfs" / "usr" / "bin" / "bridge-lib"
+        bash = subprocess.run(
+            ["bash", "-c", f'source "{lib}/01-utils.sh"; source "{lib}/04-status.sh"; '
+             f'source "{lib}/05-raw.sh"; epoch_now() {{ echo {t}; }}; '
+             f'STATUS_SEEN_FILE="$1"; status_seen_stats 11223344 meter gap', "bash", str(self.d / "seen")],
+            capture_output=True, text=True, check=True).stdout
+        stats = bl.seen_stats(self.files.seen, "11223344")
+        gap = bl.seen_max_gap(self.files.seen, "11223344")
+        self.assertEqual("\t".join(map(str, stats + (gap,))) + "\n", bash)
+        self.assertEqual(gap, 32400)
+        # Without "gap" the callers still get four columns.
+        self.assertEqual(len(self._bash_stats(t).rstrip("\n").split("\t")), 4)
+
     def test_rhythm_of_a_rare_meter_keeps_the_average(self):
         # Two receptions a week apart: too few for the hour or the day.
         t = int(self.clock[0])
