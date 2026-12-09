@@ -1,3 +1,8 @@
+## 1.6.34-dev.562
+
+### Other (review)
+- Change GPIO for LilyGO T3 V3.0 TCXO preset (409cccd)
+
 ## 1.6.34-dev
 
 ### Changed
