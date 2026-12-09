@@ -1,5 +1,8 @@
 ## 1.6.34-dev
 
+### Changed
+- Board YAML generator follows ESP component 1.42: the LilyGO T3 V3.0 TCXO preset now uses radio CS GPIO18 (was GPIO7).
+
 <!-- PROMOTE-CHANGELOG-REQUIRED: replace this placeholder with release notes before promoting. -->
 
 ## 1.6.33-dev.559
