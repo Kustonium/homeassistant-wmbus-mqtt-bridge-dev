@@ -114,6 +114,7 @@ Both paths meet at the same place: the entity layer never asks where a decoded t
 - Gentle on the disk: the status files, rewritten every few seconds, live in RAM (`/tmp` is a tmpfs in the add-on) and are saved to `/data/runtime_state.tar` every minute on an SSD/NVMe disk and every ten minutes on an HDD, eMMC or SD card, and at stop. The WebUI shows the detected storage medium (wmbusmeters panel, **Data storage**).
 - LISTEN mode: when `meters` list is empty, logs all detected meter IDs and suggested drivers
 - Value filtering: when LISTEN hears many neighbours' meters, the WebUI filters already displayed values by the physical meter reading and tolerance
+- Board YAML generator: the WebUI builds the ESPHome configuration for a new receiver board from the component's own presets, pinned to the component release it came from — or, for your own (DIY) board, only the radio part to paste under the YAML of the ESPHome "New device" wizard. Nothing is written for you.
 - Interactive WebUI: browser management panel (HA side panel / port `8099` in Docker) — detected candidates, modal-based meter add, value preview without permanent configuration, value filtering, driver comparison and ESP logs. Available in 5 languages: 🇬🇧 EN · 🇵🇱 PL · 🇩🇪 DE · 🇨🇿 CS · 🇸🇰 SK.
 
 ### Broker modes (`mqtt_mode`)
@@ -142,6 +143,9 @@ Views:
 - **Logs** — a short runtime event stream (full logs are in the add-on **Log** tab).
 - **ESP Logs** — diagnostics from ESP receivers (events, RSSI, boot, suggestions) and multi-board detection based on incoming `wmbus/+/telegram` telegrams.
 - **Export (anonymised)** — on Logs and ESP Logs, downloads a log with meter numbers replaced by 99000001, 99000002, … and keys, serial numbers, IP/MAC addresses and network names masked, ready to attach to an issue.
+- **Radio** — how busy the air around your boards is, compared with the same hour on earlier days of the same kind (working day or weekend).
+- **Boards** — a tile per board with the settings it lets the add-on change (listen mode, diagnostics), four status lights, and the diagnostics of each board.
+- **Board YAML** — builds the ESPHome configuration for a new receiver board from the component's own presets, or only the radio part for your own (DIY) board; copy it into ESPHome, validate and install.
 - **Settings** — active runtime configuration and `options.json` snapshot; the global add-on restart button is in the WebUI top bar. Scalar options from the add-on schema can be **edited** here, while meters are managed in **Received / Search**; core options take effect after a restart.
 - **M-Bus** — configuration, status, address scan and console for the optional wired bus.
 - **About** — the actual radio/wired pipelines and the AI-assistance notice; the full notice is also in [NOTICE.md](NOTICE.md).
