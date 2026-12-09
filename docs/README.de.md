@@ -149,6 +149,9 @@ Verfügbar in **5 Sprachen** (EN/PL/DE/CS/SK) — Umschalter oben rechts.
 | **ZÄHLER** | Deine konfigurierten Zähler: Wert, letztes Telegramm, **EMPFANG**. |
 | **EMPFANG / SUCHE** | Erkannte Kandidaten + konfigurierte „on air"; hier Zähler hinzufügen/entfernen und angezeigte Werte filtern. |
 | **LOGS / ESP-LOGS** | Runtime-Ereignisse und ESP-Empfänger-Diagnose. **Export (anonymisiert)** im Kopf jedes Abschnitts lädt dieses Log herunter: Zählernummern durch 99000001, 99000002, … ersetzt (auch im Frame-Hex), Schlüssel, Seriennummern, IP-/MAC-Adressen und Netzwerknamen unkenntlich; vor dem Teilen bitte durchlesen. |
+| **FUNK** | Wie belebt die Funkumgebung um deine Platinen ist, verglichen mit derselben Stunde an früheren Tagen derselben Art. |
+| **PLATINEN** | Eine Kachel je Platine mit den Einstellungen, die das Add-on ändern darf (Empfangsmodus, Diagnose), vier Statusleuchten und die Diagnose jeder Platine. |
+| **PLATINEN-YAML** | Erstellt die ESPHome-Konfiguration für eine neue Empfängerplatine aus den Vorlagen der Komponente, oder nur den Funkteil für eine eigene Platine (Eigenbau). |
 | **EINSTELLUNGEN / ÜBER** | Aktive Konfiguration, Info. |
 
 ### Die Spalte EMPFANG (was die Badges bedeuten)

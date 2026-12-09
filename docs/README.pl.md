@@ -151,6 +151,8 @@ Dostępny w **5 językach** (EN/PL/DE/CS/SK) — przełącznik w prawym górnym 
 | **ODBIERANE / SZUKAJ** | Wykryci kandydaci + skonfigurowane w eterze; tu dodajesz/usuwasz liczniki i filtrujesz pokazane wartości. |
 | **LOGI / LOGI ESP** | Zdarzenia runtime i diagnostyka odbiorników ESP. **Eksport (zanonimizowany)** w nagłówku każdej sekcji pobiera ten log z numerami liczników zamienionymi na 99000001, 99000002, … (także w hex ramek) oraz z zamazanymi kluczami, numerami seryjnymi, adresami IP/MAC i nazwami sieci; przeczytaj go przed udostępnieniem. |
 | **ETER** | Jak gęsty jest eter wokół płytek wobec tej samej godziny we wcześniejsze dni tego samego typu. |
+| **PŁYTKI** | Kafelek każdej płytki z ustawieniami, które pozwala zmieniać z dodatku (tryb nasłuchu, diagnostyka), cztery kontrolki stanu i diagnostyka każdej płytki. |
+| **YAML PŁYTKI** | Składa konfigurację ESPHome dla nowej płytki odbiornika z gotowych zestawów komponentu albo samą część radiową dla własnej płytki (składaka). |
 | **USTAWIENIA / O PROJEKCIE** | Aktywna konfiguracja, info. |
 
 ### Kolumna ODBIÓR (co oznaczają znaczki)

@@ -148,6 +148,9 @@ Dostupné v **5 jazykoch** (EN/PL/DE/CS/SK) — prepínač vpravo hore.
 | **MERAČE** | Tvoje nakonfigurované merače: hodnota, posledný telegram, **PRÍJEM**. |
 | **PRÍJEM / HĽADANIE** | Detegovaní kandidáti + nakonfigurované „v éteri"; tu pridáš/odoberieš merače a filtruješ zobrazené hodnoty. |
 | **LOGY / ESP LOGY** | Runtime udalosti a diagnostika ESP prijímačov. **Export (anonymizovaný)** v hlavičke každej sekcie stiahne tento log s číslami meračov nahradenými 99000001, 99000002, … (aj v hex rámcov) a so zakrytými kľúčmi, sériovými číslami, adresami IP/MAC a názvami sietí; pred zdieľaním si ho prečítaj. |
+| **ÉTER** | Aký rušný je éter okolo tvojich dosiek v porovnaní s rovnakou hodinou v skorších dňoch rovnakého druhu. |
+| **DOSKY** | Dlaždica každej dosky s nastaveniami, ktoré doplnok smie meniť (režim príjmu, diagnostika), štyri stavové kontrolky a diagnostika každej dosky. |
+| **YAML DOSKY** | Zostaví konfiguráciu ESPHome pre novú prijímaciu dosku zo šablón komponentu, alebo len rádiovú časť pre vlastnú dosku (DIY). |
 | **NASTAVENIA / O PROJEKTE** | Aktívna konfigurácia, info. |
 
 ### Stĺpec PRÍJEM (čo znamenajú odznaky)
