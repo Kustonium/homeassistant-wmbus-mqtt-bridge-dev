@@ -237,6 +237,13 @@ InfluxDB/Grafany. Práve podľa tohto čísla má zmysel dosky porovnávať - po
 zahodených rámcov sa *zlepší*, keď doska ohluchne, lebo rámec, ktorý sa
 nepokúsila prijať, sa nikdy nezaráta ako zahodený.
 
+**Žije každá doska ešte?** Každá doska ESP, ktorá posiela pulz, dostane aj
+`binary_sensor.wmbus_<doska>_online` (pripojenie). Zhasne po 10 minútach bez
+pulzu - doska je vypnutá, stratila Wi-Fi alebo MQTT, alebo zamrzla -, takže vás
+automatizácia môže upozorniť. Keď sa zastaví samotný doplnok, senzory budú
+nedostupné, namiesto toho aby tvrdili, že dosky bežia. Záložka Dosky potom
+ukáže dosku ako alarm s popisom príčiny a Panel ju vykreslí načerveno.
+
 **Nepodporovaný merač?** Ak sa kandidát nikdy nedekóduje (neznámy driver /
 „unknown format signature"), použite tlačidlo **Hlásenie…** v jeho riadku:
 add-on zostaví hotový blok hlásenia pre upstream projekt wmbusmeters (surový

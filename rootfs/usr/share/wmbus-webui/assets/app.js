@@ -2307,7 +2307,7 @@
       const hasLights = Object.keys(lights).length > 0;
       const y = top + i * (bh + gap), my = y + bh / 2;
       const own = colors.get(d.name) || FLOW_STATE.unknown;
-      const c = info.live || quiet ? own : info.warn ? FLOW_STATE.warn : FLOW_STATE.unknown;
+      const c = flowBoardNodeColor(info, quiet, lights, own, o.stale);
       const hl = flowFocused("board", d.name) ? " hl" : "";
       const ey = cy + (n > 1 ? (i / (n - 1) - 0.5) * 40 : 0);
       const path = `M${BX + BW} ${my} C${BX + BW + 40} ${my} ${MX - 40} ${ey} ${MX} ${ey}`;
@@ -2412,7 +2412,7 @@
       const quiet = flowS1Quiet(d, info, lights, o.stale);
       if (quiet) info.sub = t("flow_s1_quiet", "S1 · last frame {age} ago", {age: fmtInterval(Number(d.telegram_age_s) || 0)});
       const own = colors.get(d.name) || FLOW_STATE.unknown;
-      const c = info.live || quiet ? own : info.warn ? FLOW_STATE.warn : FLOW_STATE.unknown;
+      const c = flowBoardNodeColor(info, quiet, lights, own, o.stale);
       return `<button type="button" class="flow-nb${info.live || quiet ? "" : " off"}${flowFocused("board", d.name) ? " hl" : ""}" data-board="${escapeHtml(d.name)}" data-action="open-workspace" data-ws="esp" title="${escapeHtml(quiet ? info.sub : info.tip)}" style="--c:${c}">
           <span class="flow-nb-ant${info.live ? " on" : ""}">📡</span><span class="flow-nb-name">${escapeHtml(d.name)}${lightDotsHtml(lights)}</span><span class="flow-nb-sub">${escapeHtml(info.sub)}</span></button>`;
     }).join("");
@@ -3539,6 +3539,10 @@
   function diagReasonNotes(device) {
     const reasons = asArray(device.reasons);
     const notes = [];
+    if (reasons.indexOf("silent") >= 0) {
+      const alive = (device.lights || {}).alive || {};
+      notes.push(t("diag_reason_silent", "The board has sent no health pulse for {age}. It is switched off, has lost Wi-Fi or MQTT, or has hung. Reception from it resumes only when it comes back; check its power supply first.", {age: diagAge(alive.pulse_age_s)}));
+    }
     if (reasons.indexOf("api_reboot_timeout") >= 0) {
       notes.push(t("diag_reason_api_reboot_timeout", "Restarts are spaced about 15 minutes apart. That is ESPHome's default api.reboot_timeout, which restarts the board whenever no Native API client is connected - and an MQTT-only receiver has none. Set reboot_timeout: 0s under api: in the firmware YAML."));
     } else if (reasons.indexOf("reboot_loop") >= 0) {
@@ -5053,6 +5057,16 @@
   function flowS1Quiet(d, info, lights, stale) {
     return !stale && !info.live && String(d.listen_mode || "").toLowerCase() === "s1"
       && (lights.alive || {}).state === "ok";
+  }
+
+  // Colour of a board node on the Panel. A board whose health pulse went stale
+  // is down (off, off the network, hung) - red, not the grey that reads as
+  // "nothing to say". Grey stays for boards without a pulse (older firmware)
+  // and for a stale bridge, where nothing about the boards is known.
+  function flowBoardNodeColor(info, quiet, lights, own, stale) {
+    if (info.live || quiet) return own;
+    if (info.warn) return FLOW_STATE.warn;
+    return !stale && (lights.alive || {}).stale ? FLOW_STATE.bad : FLOW_STATE.unknown;
   }
 
   function lightsSection(devices) {

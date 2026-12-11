@@ -610,6 +610,96 @@ publish_esp_coverage() {
 }
 
 
+# Per-board "online" binary sensor, from the board's /health pulse (every 60 s,
+# in every diagnostic_mode). Before this a board that hung left no trace in HA:
+# its diagnostic sensors simply stopped updating and kept their last value, and
+# a day of silence went unnoticed. A connectivity sensor is something an
+# automation can watch and notify on.
+#
+# OFF after ESP_SILENT_S without a pulse (10 min, as the WebUI status column:
+# rides out a Wi-Fi reconnect or a broker restart). State is published on change
+# and refreshed every ESP_COVERAGE_REFRESH_S; expire_after is a bit more than
+# two refreshes, so if the add-on itself stops, the sensors go unavailable
+# instead of claiming the boards are fine.
+declare -A ESP_ONLINE_CFG_SENT
+declare -A ESP_ONLINE_PUBLISHED
+declare -A ESP_ONLINE_PUBLISHED_S
+ESP_ONLINE_LAST_S=0
+ESP_SILENT_S="${ESP_SILENT_S:-600}"
+
+publish_esp_online() {
+  [[ "${DISCOVERY_ENABLED:-true}" == "true" ]] || return 0
+  [[ -s "${STATUS_ESP_HEALTH_FILE:-}" ]] || return 0
+
+  local _now
+  _now="$(epoch_now)"
+  (( _now - ESP_ONLINE_LAST_S >= ESP_COVERAGE_INTERVAL_S )) || return 0
+  ESP_ONLINE_LAST_S="${_now}"
+
+  local _refresh="${ESP_COVERAGE_REFRESH_S}"
+  local _src _ep _state _uniq _cfg_topic _state_topic _attr_topic _payload
+  while IFS=$'\t' read -r _src _ep; do
+    [[ "${_src}" =~ ^[A-Za-z0-9_-]+$ ]] || continue
+    [[ "${_ep}" =~ ^[0-9]+$ ]] && (( _ep > 0 )) || continue
+
+    _uniq="wmbus_${_src}_online"
+    _cfg_topic="${DISCOVERY_PREFIX}/binary_sensor/${_uniq}/config"
+    _state_topic="${STATE_PREFIX}/bridge/online/${_src}/state"
+    _attr_topic="${STATE_PREFIX}/bridge/online/${_src}/attrs"
+
+    if [[ -z "${ESP_ONLINE_CFG_SENT[${_src}]+x}" ]]; then
+      # object_id pins binary_sensor.wmbus_<board>_online, next to
+      # sensor.wmbus_<board>_meters_heard (see publish_esp_coverage).
+      _payload="$(jq -c -n \
+        --arg name "${_src} online" \
+        --arg objid "${_uniq}" \
+        --arg uniq "${_uniq}" \
+        --arg st "${_state_topic}" \
+        --arg at "${_attr_topic}" \
+        --argjson exp "$(( _refresh * 2 + 120 ))" \
+        '{
+           name: $name,
+           has_entity_name: true,
+           object_id: $objid,
+           unique_id: $uniq,
+           state_topic: $st,
+           json_attributes_topic: $at,
+           device_class: "connectivity",
+           payload_on: "ON",
+           payload_off: "OFF",
+           expire_after: $exp,
+           device: {
+             identifiers: ["wmbus_bridge_coverage"],
+             name: "wMBus Bridge",
+             model: "per-board meter coverage",
+             manufacturer: "wmbus-mqtt-bridge"
+           }
+         }' 2>/dev/null)"
+      if [[ -n "${_payload}" ]] && mqtt_pub "${_cfg_topic}" "${_payload}" "${DISCOVERY_RETAIN}"; then
+        ESP_ONLINE_CFG_SENT["${_src}"]=1
+      fi
+    fi
+
+    _state="ON"
+    (( _now - _ep > ESP_SILENT_S )) && _state="OFF"
+    if [[ "${ESP_ONLINE_PUBLISHED[${_src}]:-}" == "${_state}" ]] \
+       && (( _now - ${ESP_ONLINE_PUBLISHED_S[${_src}]:-0} < _refresh )); then
+      continue
+    fi
+    ESP_ONLINE_PUBLISHED["${_src}"]="${_state}"
+    ESP_ONLINE_PUBLISHED_S["${_src}"]="${_now}"
+
+    mqtt_pub "${_state_topic}" "${_state}" "true" || true
+    _payload="$(jq -c -n --argjson ep "${_ep}" --argjson lim "${ESP_SILENT_S}" \
+      '{last_pulse: ($ep | todate), silent_after_s: $lim}' 2>/dev/null)"
+    [[ -n "${_payload}" ]] && { mqtt_pub "${_attr_topic}" "${_payload}" "true" || true; }
+  done < <(
+    jq -r 'to_entries[] | select(.value | type == "object")
+           | "\(.key)\t\(.value._bridge_rx_epoch // 0)"' "${STATUS_ESP_HEALTH_FILE}" 2>/dev/null
+  )
+}
+
+
 # Canary entity for the opt-in HA verification (verify_ha_entities).
 # A hidden diagnostic sensor with a STABLE entity_id (sensor.wmbus_bridge_health)
 # that lets the verification worker ask HA Core API "did you create this entity?".

@@ -18,6 +18,7 @@ bash tests/test_calculated_fields.sh
 bash tests/test_esp_boot_dedup.sh
 bash tests/test_esp_diag_retained.sh
 bash tests/test_esp_coverage_sensor.sh
+bash tests/test_esp_online_sensor.sh
 bash tests/test_mbus_meter_files.sh
 bash tests/test_perf_fork_budget.sh
 bash tests/test_perf_write_budget.sh

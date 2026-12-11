@@ -4807,6 +4807,12 @@ ESP_DIAG_REBOOT_ALARM = 3
 # that interval are the signature of an MQTT-only receiver with a bare `api:`.
 ESP_DIAG_API_TIMEOUT_LO_S = 840
 ESP_DIAG_API_TIMEOUT_HI_S = 960
+# A board whose /health pulse (every 60 s) has been silent this long is down:
+# off, off Wi-Fi/MQTT, or hung. Without this the status column judged only
+# sequence gaps and restarts, so a board that hung for a whole day (no events,
+# hence no gaps, and no restart) still read "OK". 10 minutes rides out a Wi-Fi
+# reconnect or a broker restart without flagging them.
+ESP_DIAG_SILENT_S = 600
 
 
 def _esp_diag_boots() -> dict:
@@ -5059,6 +5065,14 @@ def _esp_diag_payload() -> dict:
             reasons.append("reboots")
         if reboot["looks_like_api_reboot_timeout"]:
             reasons.append("api_reboot_timeout")
+        # Silence beats everything above: gaps and restarts describe a board
+        # that is talking. Only boards that ever sent a pulse are judged, so
+        # older firmware without /health is not flagged.
+        _pulse = health_raw.get(name)
+        _pulse_ep = safe_int(_pulse.get("_bridge_rx_epoch", 0)) if isinstance(_pulse, dict) else 0
+        if _pulse_ep > 0 and now - _pulse_ep > ESP_DIAG_SILENT_S:
+            status = "alarm"
+            reasons.insert(0, "silent")
 
         rows.append({
             "name": name,

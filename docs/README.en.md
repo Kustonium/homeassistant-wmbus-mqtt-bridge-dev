@@ -243,6 +243,14 @@ is the number worth comparing boards on - the percentage of dropped frames
 gets *better* when a board goes deaf, because a frame it never tried to
 receive is never counted as dropped.
 
+**Is each board still alive?** Every ESP board that sends the health pulse
+also gets a `binary_sensor.wmbus_<board>_online` (connectivity). It turns off
+after 10 minutes without a pulse - the board is switched off, has lost Wi-Fi or
+MQTT, or has hung - so an automation can notify you. If the add-on itself
+stops, the sensors become unavailable instead of claiming the boards are fine.
+The Boards tab then shows the board as an alarm with the reason and the Panel draws
+it in red.
+
 **Unsupported meter?** If a candidate never decodes (unknown driver / "unknown
 format signature"), use the **Report…** button in its row: the add-on builds a
 ready-to-paste issue block for the upstream wmbusmeters project (raw telegram +

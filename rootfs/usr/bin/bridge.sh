@@ -613,6 +613,8 @@ start_esp_subscribers
     # Per-board meter coverage -> HA entity -> long-term statistics.
     # Throttles itself, so calling it on every tick is fine.
     publish_esp_coverage || true
+    # Per-board online sensor from the /health pulse; throttles itself too.
+    publish_esp_online || true
     sleep "${HEARTBEAT_INTERVAL_SECONDS:-10}"
   done
 ) &

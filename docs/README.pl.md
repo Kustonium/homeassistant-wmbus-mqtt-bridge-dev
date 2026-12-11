@@ -243,6 +243,13 @@ i do InfluxDB/Grafany. To jest liczba, po której warto porównywać płytki —
 procent odrzuconych ramek *poprawia się*, gdy płytka głuchnie, bo ramka,
 której nie próbowała odebrać, nie liczy się jako odrzucona.
 
+**Czy każda płytka jeszcze żyje?** Każda płytka ESP wysyłająca puls dostaje
+też `binary_sensor.wmbus_<płytka>_online` (połączenie). Gaśnie po 10 minutach
+bez pulsu — płytka jest wyłączona, straciła Wi-Fi lub MQTT albo się zawiesiła —
+więc automatyzacja może Cię powiadomić. Gdy zatrzyma się sam dodatek, sensory
+stają się niedostępne, zamiast udawać, że płytki działają. Zakładka Płytki
+pokazuje wtedy płytkę jako alarm z opisem przyczyny, a Panel rysuje ją na czerwono.
+
 **Niewspierany licznik?** Jeśli kandydat nigdy się nie dekoduje (nieznany driver
 / „unknown format signature"), użyj przycisku **Zgłoszenie…** w jego wierszu:
 add-on buduje gotowy do wklejenia blok zgłoszenia do projektu wmbusmeters
