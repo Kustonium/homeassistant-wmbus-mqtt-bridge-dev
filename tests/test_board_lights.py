@@ -157,6 +157,29 @@ class Payload(unittest.TestCase):
         # S1, half an hour of summaries without an interrupt: quiet, not deaf.
         self.assertEqual(lights["radio"]["state"], "ok")
 
+    def _status_with_pulse(self, pulse_age):
+        now = int(time.time())
+        webui.STATUS_ESP_HEALTH_JSON.parent.mkdir(parents=True, exist_ok=True)
+        health = {} if pulse_age is None else {"tbeam": {"_bridge_rx_epoch": now - pulse_age}}
+        webui.STATUS_ESP_HEALTH_JSON.write_text(json.dumps(health))
+        self.addCleanup(webui.STATUS_ESP_HEALTH_JSON.unlink, True)
+        webui.STATUS_ESP_CONFIG_FILE.parent.mkdir(parents=True, exist_ok=True)
+        webui.STATUS_ESP_CONFIG_FILE.write_text(json.dumps({"tbeam": {"lines": ["radio_type: SX1262"]}}))
+        self.addCleanup(webui.STATUS_ESP_CONFIG_FILE.unlink, True)
+        return {d["name"]: d for d in webui._esp_diag_payload()["devices"]}["tbeam"]
+
+    def test_a_board_silent_for_a_day_is_an_alarm_not_ok(self):
+        # Regression: a T-Beam hung for 25 h - no events (so no sequence gaps)
+        # and no restart - and the status column still read OK.
+        dev = self._status_with_pulse(25 * H)
+        self.assertEqual(dev["status"], "alarm")
+        self.assertEqual(dev["reasons"][0], "silent")
+
+    def test_a_short_silence_and_a_board_without_pulse_are_not_flagged(self):
+        self.assertNotIn("silent", self._status_with_pulse(webui.ESP_DIAG_SILENT_S - 60)["reasons"])
+        # Older firmware never sends /health: nothing to judge.
+        self.assertNotIn("silent", self._status_with_pulse(None)["reasons"])
+
 
 if __name__ == "__main__":
     unittest.main()

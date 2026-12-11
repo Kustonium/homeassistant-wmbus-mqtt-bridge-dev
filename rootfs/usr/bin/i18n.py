@@ -85,6 +85,7 @@ I18N: dict[str, dict[str, str]] = {
         "diag_reason_gaps": "Events are missing from this board's sequence. That proves an event was lost between the ESP and this add-on; it does not say the radio was at fault.",
         "diag_reason_reboots": "The board restarted more than once in the last 24 hours. A single restart is not flagged, because reflashing the board causes one.",
         "diag_reason_reboot_loop": "The board restarted several times in the last 24 hours. Reception statistics reset on every restart.",
+        "diag_reason_silent": "The board has sent no health pulse for {age}. It is switched off, has lost Wi-Fi or MQTT, or has hung. Reception from it resumes only when it comes back; check its power supply first.",
         "diag_reason_api_reboot_timeout": "Restarts are spaced about 15 minutes apart. That is ESPHome's default api.reboot_timeout, which restarts the board whenever no Native API client is connected - and an MQTT-only receiver has none. Set reboot_timeout: 0s under api: in the firmware YAML.",
         "diag_reason_young": "Too few events since the last restart to judge anything yet.",
         # --- Settings form: wired M-Bus block ---
@@ -1220,6 +1221,7 @@ I18N: dict[str, dict[str, str]] = {
         "diag_reason_gaps": "W sekwencji tej płytki brakuje zdarzeń. To dowodzi, że zdarzenie zginęło między ESP a dodatkiem; nie mówi, że zawiniło radio.",
         "diag_reason_reboots": "Płytka zrestartowała się w ciągu ostatnich 24 godzin więcej niż raz. Pojedynczy restart nie jest zgłaszany, bo powoduje go samo wgranie firmware'u.",
         "diag_reason_reboot_loop": "Płytka restartowała się kilkakrotnie w ciągu ostatnich 24 godzin. Każdy restart zeruje statystyki odbioru.",
+        "diag_reason_silent": "Płytka nie wysłała pulsu od {age}. Jest wyłączona, straciła Wi-Fi lub MQTT albo się zawiesiła. Odbiór z niej wróci dopiero, gdy wstanie; najpierw sprawdź zasilanie.",
         "diag_reason_api_reboot_timeout": "Restarty są oddalone o mniej więcej 15 minut. To domyślne api.reboot_timeout w ESPHome, które restartuje płytkę zawsze, gdy nie jest podłączony żaden klient Native API — a odbiornik pracujący tylko na MQTT takiego nie ma. Ustaw reboot_timeout: 0s w sekcji api: w YAML-u firmware'u.",
         "diag_reason_young": "Za mało zdarzeń od ostatniego restartu, żeby cokolwiek ocenić.",
         # --- Settings form: wired M-Bus block ---
@@ -2354,6 +2356,7 @@ I18N: dict[str, dict[str, str]] = {
         "diag_reason_gaps": "In der Sequenz dieser Platine fehlen Ereignisse. Das belegt einen Verlust zwischen ESP und Add-on; es sagt nicht, dass der Funk schuld war.",
         "diag_reason_reboots": "Die Platine wurde in den letzten 24 Stunden mehr als einmal neu gestartet. Ein einzelner Neustart wird nicht gemeldet, da bereits das Flashen einen auslöst.",
         "diag_reason_reboot_loop": "Die Platine wurde in den letzten 24 Stunden mehrfach neu gestartet. Jeder Neustart setzt die Empfangsstatistik zurück.",
+        "diag_reason_silent": "Die Platine hat seit {age} keinen Lebenspuls gesendet. Sie ist ausgeschaltet, hat WLAN oder MQTT verloren oder hängt. Der Empfang über sie kommt erst zurück, wenn sie wieder läuft; prüfe zuerst die Stromversorgung.",
         "diag_reason_api_reboot_timeout": "Die Neustarts liegen etwa 15 Minuten auseinander. Das ist ESPHomes Standard api.reboot_timeout, der die Platine neu startet, sobald kein Native-API-Client verbunden ist - ein reiner MQTT-Empfänger hat keinen. Setze reboot_timeout: 0s unter api: in der Firmware-YAML.",
         "diag_reason_young": "Zu wenige Ereignisse seit dem letzten Neustart für eine Bewertung.",
         # --- Settings form: wired M-Bus block ---
@@ -3488,6 +3491,7 @@ I18N: dict[str, dict[str, str]] = {
         "diag_reason_gaps": "V sekvenci této desky chybí události. To dokládá ztrátu mezi ESP a doplňkem; neříká, že selhalo rádio.",
         "diag_reason_reboots": "Deska se za posledních 24 hodin restartovala více než jednou. Jediný restart se nehlásí, protože ho způsobí už samo nahrání firmwaru.",
         "diag_reason_reboot_loop": "Deska se za posledních 24 hodin restartovala několikrát. Každý restart nuluje statistiky příjmu.",
+        "diag_reason_silent": "Deska neposlala puls již {age}. Je vypnutá, ztratila Wi-Fi nebo MQTT, nebo zamrzla. Příjem z ní se obnoví, až znovu naběhne; nejdřív zkontrolujte napájení.",
         "diag_reason_api_reboot_timeout": "Restarty jsou od sebe zhruba 15 minut. To je výchozí api.reboot_timeout v ESPHome, který desku restartuje, kdykoli není připojen žádný klient Native API - a přijímač pouze na MQTT žádný nemá. Nastav reboot_timeout: 0s v sekci api: ve firmware YAML.",
         "diag_reason_young": "Od posledního restartu je příliš málo událostí na jakýkoli závěr.",
         # --- Settings form: wired M-Bus block ---
@@ -4622,6 +4626,7 @@ I18N: dict[str, dict[str, str]] = {
         "diag_reason_gaps": "V sekvencii tejto dosky chýbajú udalosti. To dokazuje stratu medzi ESP a doplnkom; nehovorí, že zlyhalo rádio.",
         "diag_reason_reboots": "Doska sa za posledných 24 hodín reštartovala viac než raz. Jediný reštart sa nehlási, pretože ho spôsobí už samotné nahranie firmvéru.",
         "diag_reason_reboot_loop": "Doska sa za posledných 24 hodín reštartovala niekoľkokrát. Každý reštart nuluje štatistiky príjmu.",
+        "diag_reason_silent": "Doska neposlala pulz už {age}. Je vypnutá, stratila Wi-Fi alebo MQTT, alebo zamrzla. Príjem z nej sa obnoví, až keď znova nabehne; najprv skontrolujte napájanie.",
         "diag_reason_api_reboot_timeout": "Reštarty sú od seba zhruba 15 minút. To je predvolený api.reboot_timeout v ESPHome, ktorý dosku reštartuje vždy, keď nie je pripojený žiadny klient Native API - a prijímač len na MQTT žiadny nemá. Nastav reboot_timeout: 0s v sekcii api: vo firmvérovom YAML.",
         "diag_reason_young": "Od posledného reštartu je príliš málo udalostí na akýkoľvek záver.",
         # --- Settings form: wired M-Bus block ---

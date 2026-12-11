@@ -247,6 +247,14 @@ die Zahl, nach der man Platinen vergleichen sollte - der Anteil verworfener
 Frames wird *besser*, wenn eine Platine taub wird, denn ein Frame, den sie nie
 zu empfangen versucht hat, zählt auch nie als verworfen.
 
+**Lebt jede Platine noch?** Jede ESP-Platine, die den Lebenspuls sendet,
+bekommt zusätzlich `binary_sensor.wmbus_<Platine>_online` (Konnektivität). Er
+geht nach 10 Minuten ohne Puls aus - die Platine ist ausgeschaltet, hat WLAN
+oder MQTT verloren oder hängt -, damit eine Automation dich benachrichtigen
+kann. Stoppt das Add-on selbst, werden die Sensoren nicht verfügbar, statt zu
+behaupten, die Platinen liefen. Der Tab Platinen zeigt die Platine dann als
+Alarm mit der Ursache, das Panel zeichnet sie rot.
+
 **Nicht unterstützter Zähler?** Wenn ein Kandidat nie dekodiert wird (unbekannter
 Treiber / „unknown format signature"), nutzen Sie den Button **Meldung…** in
 seiner Zeile: das Add-on erstellt einen fertigen Issue-Block für das

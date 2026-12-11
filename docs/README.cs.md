@@ -238,6 +238,13 @@ InfluxDB/Grafany. Právě podle tohoto čísla má smysl desky porovnávat - pod
 zahozených rámců se *zlepší*, když deska ohluchne, protože rámec, který se
 nepokusila přijmout, se nikdy nezapočítá jako zahozený.
 
+**Žije každá deska ještě?** Každá deska ESP, která posílá puls, dostane také
+`binary_sensor.wmbus_<deska>_online` (připojení). Zhasne po 10 minutách bez
+pulsu - deska je vypnutá, ztratila Wi-Fi nebo MQTT, nebo zamrzla -, takže vás
+automatizace může upozornit. Když se zastaví samotný doplněk, senzory budou
+nedostupné, místo aby tvrdily, že desky běží. Záložka Desky pak ukáže desku
+jako alarm s popisem příčiny a Panel ji vykreslí červeně.
+
 **Nepodporovaný měřič?** Pokud se kandidát nikdy nedekóduje (neznámý driver /
 „unknown format signature"), použijte tlačítko **Hlášení…** v jeho řádku:
 add-on sestaví hotový blok hlášení pro upstream projekt wmbusmeters (surový
