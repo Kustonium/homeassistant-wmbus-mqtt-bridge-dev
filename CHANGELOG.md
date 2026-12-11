@@ -1,3 +1,8 @@
+## 1.6.35-dev.564
+
+### Added
+- flag a silent board - alarm, red node on the Panel, HA online sensor (f0aed1c)
+
 ## 1.6.35-dev.563
 
 ### Added
