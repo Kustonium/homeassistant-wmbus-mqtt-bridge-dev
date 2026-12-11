@@ -5,6 +5,10 @@
 
 ## 1.6.35-dev
 
+### Added
+- A board that stops sending its health pulse is now flagged. After 10 minutes of silence the Boards tab shows it as an alarm with the reason (switched off, lost Wi-Fi or MQTT, or hung), and the Panel draws its node in red instead of grey. Before, a board that hung for a day still read "OK".
+- New `binary_sensor.wmbus_<board>_online` (connectivity) for every board that sends the health pulse, in the "wMBus Bridge" device. It turns off after 10 minutes without a pulse, so an automation can notify you; if the add-on itself stops, it becomes unavailable.
+
 <!-- PROMOTE-CHANGELOG-REQUIRED: replace this placeholder with release notes before promoting. -->
 
 ## 1.6.34-dev.562
