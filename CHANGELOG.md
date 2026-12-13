@@ -1,3 +1,11 @@
+## 1.6.35-dev.565
+
+### Added
+- board colour dots from the Panel in the reception column (0e7f6ab)
+
+### Fixed
+- replace the mint board colour, too close to blue and teal (226bac8)
+
 ## 1.6.35-dev.564
 
 ### Added
