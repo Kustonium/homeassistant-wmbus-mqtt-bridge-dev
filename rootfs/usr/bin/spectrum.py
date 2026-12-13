@@ -1,0 +1,201 @@
+#!/usr/bin/env python3
+"""Spectrum analyzer tab (#spectrum): what a board's scanner sends, read back.
+
+A board with `spectrum_scanner: true` (SX1262, LR1121) sweeps a frequency range
+on request and publishes, once a second:
+
+  wmbus/<board>/spectrum        {"t", "f0_khz", "step_khz", "n", "sweeps",
+                                 "max": base64, "avg": base64}
+  wmbus/<board>/spectrum/state  {"available", "state": "idle|scanning",
+                                 "f_start_khz", "f_stop_khz", "step_khz",
+                                 "bw_hz", "left_s", "error"}   (retained)
+
+One byte per point: round(dBm) + 160, 0 = -160 dBm or less. `max` is the
+highest level of the sweeps in that second, `avg` their mean (in mW).
+
+This module only reads: it decodes the frames esp_books.SpectrumBook keeps,
+finds the transmitters in them and says how far each one is from its wM-Bus
+channel. The add-on sends nothing here; the command goes out in webui.py.
+"""
+
+from __future__ import annotations
+
+import base64
+import math
+import statistics
+
+# wM-Bus channels (EN 13757-4): S1/S2 and T2 on 868.30 MHz, T1/C1 on 868.95.
+CHANNELS = ((868300, "S1"), (868950, "T1/C1"))
+# Frequency tolerance of the meter's transmitter: +-60 ppm of 868.95 MHz is
+# about 52 kHz, the receiver's +-85 ppm about 74 kHz (TI AN1076).
+OK_KHZ = 52
+EDGE_KHZ = 74
+# A transmitter = points that rise this far above the noise floor.
+PEAK_DB = 15
+# What the board accepts (KONTRAKT, firmware side).
+RANGE_KHZ = (863000, 870000)
+MAX_POINTS = 201
+DURATION_S = (10, 900)
+KEEP_S = 900  # 15 minutes of frames per board, in memory only
+
+
+def decode(b64: str) -> list[int]:
+    """Bytes of one line -> dBm per point (0 -> -160)."""
+    try:
+        raw = base64.b64decode(str(b64 or ""), validate=True)
+    except (ValueError, TypeError):
+        return []
+    return [b - 160 for b in raw]
+
+
+def encode(levels) -> str:
+    """dBm per point -> base64 (for tests and the demo feed)."""
+    return base64.b64encode(bytes(max(0, min(255, round(v) + 160)) for v in levels)).decode()
+
+
+def valid_frame(f: object) -> bool:
+    if not isinstance(f, dict):
+        return False
+    try:
+        n = int(f.get("n"))
+        int(f.get("f0_khz"))
+        step = int(f.get("step_khz"))
+    except (TypeError, ValueError):
+        return False
+    return 1 <= n <= MAX_POINTS and step > 0 and len(decode(f.get("max"))) == n
+
+
+def check_command(f_start: int, f_stop: int, step: int, duration: int) -> str:
+    """Why the board would refuse this scan, or "" when it takes it."""
+    if not (RANGE_KHZ[0] <= f_start < f_stop <= RANGE_KHZ[1]):
+        return f"range must lie within {RANGE_KHZ[0]}-{RANGE_KHZ[1]} kHz"
+    if step <= 0 or (f_stop - f_start) // step + 1 > MAX_POINTS:
+        return f"at most {MAX_POINTS} points"
+    if not (DURATION_S[0] <= duration <= DURATION_S[1]):
+        return f"duration must be {DURATION_S[0]}-{DURATION_S[1]} s"
+    return ""
+
+
+def nearest_channel(f_khz: float) -> tuple[int, str]:
+    return min(CHANNELS, key=lambda c: abs(f_khz - c[0]))
+
+
+def status(offset_khz: float) -> str:
+    a = abs(offset_khz)
+    if a <= OK_KHZ:
+        return "ok"
+    if a <= EDGE_KHZ:
+        return "edge"
+    return "off"
+
+
+def _mw(dbm: float) -> float:
+    return 10 ** (dbm / 10)
+
+
+def same_grid(frames: list[dict]) -> list[dict]:
+    """The frames of the latest scan settings (start, step, points)."""
+    frames = [f for f in frames if valid_frame(f)]
+    if not frames:
+        return []
+    last = frames[-1]
+    key = (int(last["f0_khz"]), int(last["step_khz"]), int(last["n"]))
+    return [f for f in frames if (int(f["f0_khz"]), int(f["step_khz"]), int(f["n"])) == key]
+
+
+def aggregate(frames: list[dict]) -> dict | None:
+    """Max-hold and mean of one grid's frames."""
+    frames = same_grid(frames)
+    if not frames:
+        return None
+    last = frames[-1]
+    n = int(last["n"])
+    rows = [decode(f["max"]) for f in frames]
+    avgs = [decode(f.get("avg")) for f in frames]
+    avgs = [a for a in avgs if len(a) == n]
+    hold = [max(r[i] for r in rows) for i in range(n)]
+    mean = ([round(10 * math.log10(sum(_mw(a[i]) for a in avgs) / len(avgs)), 1) for i in range(n)]
+            if avgs else [])
+    return {"f0_khz": int(last["f0_khz"]), "step_khz": int(last["step_khz"]), "n": n,
+            "frames": len(frames), "rows": rows, "max": hold, "avg": mean}
+
+
+def find_peaks(agg: dict | None) -> list[dict]:
+    """Transmitters in the max-hold: runs of points PEAK_DB above the noise.
+
+    Noise = median of the max-hold (most of a 1 MHz range is empty). Adjacent
+    points above the threshold are one transmitter; its frequency is the
+    centroid in mW, so a two-tone FSK signal lands between its tones.
+    """
+    if not agg:
+        return []
+    hold, f0, step = agg["max"], agg["f0_khz"], agg["step_khz"]
+    noise = statistics.median(hold)
+    thr = noise + PEAK_DB
+    runs, cur = [], []
+    for i, v in enumerate(hold):
+        if v >= thr:
+            cur.append(i)
+        elif cur:
+            runs.append(cur)
+            cur = []
+    if cur:
+        runs.append(cur)
+    out = []
+    for run in runs:
+        w = [_mw(hold[i]) for i in run]
+        f = f0 + step * sum(i * wi for i, wi in zip(run, w)) / sum(w)
+        ch, name = nearest_channel(f)
+        off = f - ch
+        flashes = sum(1 for r in agg["rows"] if max(r[i] for i in run) >= thr)
+        out.append({
+            "f_khz": round(f, 1),
+            "lo_khz": f0 + step * run[0], "hi_khz": f0 + step * run[-1],
+            "channel_khz": ch, "channel": name,
+            "offset_khz": round(off, 1), "ppm": round(off / ch * 1e6),
+            "max_dbm": max(hold[i] for i in run), "flashes": flashes,
+            "status": status(off),
+        })
+    return out
+
+
+def yaml_frequency(f_khz: float) -> str:
+    """The `frequency:` value the board YAML generator writes for this peak:
+    rounded to 10 kHz (the 234 kHz filter leaves +-58 kHz of margin)."""
+    import esp_yaml
+    return esp_yaml._format_value("frequency", f"{round(f_khz / 10) / 100:.2f}",
+                                  {"type": "float", "min": 300.0, "max": 928.0})
+
+
+def yaml_block(f_khz: float, listen_mode: str = "t1") -> str:
+    """What to put under wmbus_radio:, in the generator's own syntax."""
+    return "\n".join([
+        "wmbus_radio:",
+        "  # ... rest unchanged ...",
+        f"  listen_mode: {listen_mode}",
+        f"  frequency: {yaml_frequency(f_khz)}   # measured {f_khz / 1000:.3f} MHz",
+        "  # long_gfsk_packets: true   # only for frames > 150 B (three-phase electricity meter)",
+    ])
+
+
+def board_view(entry: dict | None, now: float) -> dict:
+    """One board for the tab: its state, the last frames, peaks, YAML."""
+    entry = entry if isinstance(entry, dict) else {}
+    frames = [f for f in (entry.get("frames") or []) if isinstance(f, dict)
+              and now - float(f.get("t") or f.get("_rx") or 0) <= KEEP_S]
+    agg = aggregate(frames)
+    peaks = find_peaks(agg)
+    for p in peaks:
+        # Near 868.30 a peak may be an S1 meter on its channel, or a T1 meter
+        # sending far off 868.95 (both seen in the field): the scan cannot
+        # tell them apart, so the YAML for T1 there is offered too.
+        if p["status"] != "ok" or p["channel"] == "S1":
+            p["yaml_frequency"] = yaml_frequency(p["f_khz"])
+            p["yaml"] = yaml_block(p["f_khz"])
+    view = {"state": entry.get("state") or {}, "peaks": peaks}
+    if agg:
+        # The waterfall: the newest 300 seconds, oldest first.
+        view.update({k: agg[k] for k in ("f0_khz", "step_khz", "n", "frames", "max", "avg")})
+        view["rows"] = agg["rows"][-300:]
+        view["last_t"] = frames[-1].get("t") if frames else None
+    return view

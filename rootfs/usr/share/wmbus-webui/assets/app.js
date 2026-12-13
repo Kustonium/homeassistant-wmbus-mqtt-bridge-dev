@@ -14,6 +14,7 @@
     ["logs", "nav_logs", "logs"],
     ["esp-logs", "nav_esp_logs", "esp-logs"],
     ["radio-env", "nav_radio_env", "radio-env"],
+    ["spectrum", "nav_spectrum", "spectrum"],
     ["diagnostics", "nav_diagnostics", "diagnostics"],
     ["esp-yaml", "nav_esp_yaml", "esp-yaml"],
     ["settings", "nav_settings", "settings"],
@@ -30,6 +31,7 @@
     logs: '<path d="M5 6h14M5 10h14M5 14h14M5 18h9"/>',
     "esp-logs": '<rect x="5" y="6" width="14" height="12" rx="1.5"/><path d="M8.5 10h7M8.5 14h5"/><path d="M2.5 9.5H5M2.5 14.5H5M19 9.5h2.5M19 14.5h2.5"/>',
     "radio-env": '<circle cx="12" cy="12" r="1.5"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.5 5.5a9 9 0 0 0 0 13M18.5 5.5a9 9 0 0 1 0 13"/>',
+    spectrum: '<path d="M3 20h18"/><path d="M4 17l2.5-3 2 1.5L11 8l2 6 2-3 2 2 3-4"/>',
     diagnostics: '<rect x="6" y="6" width="12" height="12" rx="1.5"/><rect x="10" y="10" width="4" height="4"/><path d="M9.5 3v3M14.5 3v3M9.5 18v3M14.5 18v3M3 9.5h3M3 14.5h3M18 9.5h3M18 14.5h3"/>',
     drivers: '<path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/>',
     "esp-yaml": '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M10.5 12l-2 2 2 2M14.5 12l2 2-2 2"/>',
@@ -6209,7 +6211,9 @@
       // #esp-yaml?preset=…&listen_mode=…&frequency=… fills the form, so another
       // tab can hand over a board and a frequency without retyping.
       const q = new URLSearchParams((location.hash.split("?")[1]) || "");
-      const want = x.presets.find(p => p.id === q.get("preset")) || x.presets[0];
+      const chip = String(q.get("chip") || "").toUpperCase();
+      const want = x.presets.find(p => p.id === q.get("preset"))
+        || (chip && x.presets.find(p => String(p.radio_type || "").toUpperCase() === chip)) || x.presets[0];
       state.eyForm = eyFormFor(want);
       for (const k of ["listen_mode", "frequency", "long_gfsk_packets"]) if (q.get(k)) state.eyForm[k] = q.get(k);
     }
@@ -6279,6 +6283,215 @@
       </div>${result}`;
   }
 
+  // Spectrum analyzer (#spectrum): a board with spectrum_scanner: true sweeps
+  // a range on request; the backend (spectrum.py) keeps 15 minutes of its
+  // frames, finds the transmitters and writes the YAML. This page draws.
+  async function loadSpectrum(force = false) {
+    if (state.saLoading) return;
+    if (state.sa && !force) return;
+    state.saLoading = true;
+    try {
+      const q = state.saBoard ? `?board=${encodeURIComponent(state.saBoard)}` : "";
+      const response = await fetch(`api/spectrum${q}`, {cache: "no-store"});
+      state.sa = response.ok ? await response.json() : {error: true};
+      if (state.sa && state.sa.board) state.saBoard = state.sa.board;
+    } catch (_) {
+      state.sa = {error: true};
+    } finally {
+      state.saLoading = false;
+      state.saAt = Date.now();
+      render();
+    }
+  }
+
+  const SA_RANGES = [
+    {id: "band", f0: 868000, f1: 869000, step: 10},
+    {id: "t1", f0: 868700, f1: 869200, step: 5},
+    {id: "s1", f0: 868050, f1: 868550, step: 5},
+  ];
+  const SA_DURATIONS = [60, 300, 900];
+
+  function saFmtMHz(khz, digits = 3) {
+    return (Number(khz) / 1000).toFixed(digits);
+  }
+
+  function spectrumPage() {
+    const x = state.sa || {};
+    if (x.error) {
+      return `<div class="card"><p>${escapeHtml(t("sa_load_failed", "Could not load the spectrum analyzer."))}</p></div>`;
+    }
+    const colors = flowColors();
+    const boards = asArray(x.boards);
+    const titleCard = `<div class="card"><h2>${escapeHtml(t("sa_title", "Spectrum analyzer"))}</h2>
+      <p class="hint">${escapeHtml(t("sa_intro", "A board with an SX1262 or LR1121 radio can sweep the 868 MHz band and show which frequencies are busy. It finds meters that send off their channel, which a normal receiver never hears."))}</p></div>`;
+    const usable = boards.filter(b => b.available);
+    if (!usable.length) {
+      const chipNote = (radio) => {
+        const r = String(radio || "").toUpperCase();
+        if (r === "CC1101" || r === "SX1276") return t("sa_chip_no", "not possible with this radio");
+        if (r === "SX1262" || r === "LR1121") return t("sa_chip_off", "possible: scanner not turned on");
+        return t("sa_chip_unknown", "radio not known yet");
+      };
+      const list = boards.length ? `<table class="table"><tbody>${boards.map(b => `<tr>
+          <td><span class="mt-dot board-dot" style="background:${colors.get(b.name) || FLOW_STATE.unknown}"></span>${escapeHtml(b.name)}</td>
+          <td>${escapeHtml(b.radio || "—")}</td><td class="hint">${escapeHtml(chipNote(b.radio))}</td></tr>`).join("")}</tbody></table>` : "";
+      return `<div class="sa-page">${titleCard}<div class="card">
+        <p><span class="pill muted">${escapeHtml(t("sa_inactive", "Inactive"))}</span></p>
+        <p class="hint">${escapeHtml(t("sa_inactive_hint", "No board has the scanner turned on. Add it to the YAML of an SX1262 or LR1121 board and install it:"))}</p>
+        <pre class="code">wmbus_radio:
+  spectrum_scanner: true</pre>
+        <p class="hint">${escapeHtml(t("sa_inactive_note", "While it scans, that board receives no frames; the other boards receive as usual. After the scan it goes back to normal reception by itself."))}</p>
+        ${list}</div></div>`;
+    }
+    const board = x.board || usable[0].name;
+    const scan = x.scan || {};
+    const st = scan.state || {};
+    const scanning = st.state === "scanning";
+    const range = SA_RANGES.find(r => r.id === state.saRange) || SA_RANGES[0];
+    const dur = SA_DURATIONS.includes(state.saDuration) ? state.saDuration : 300;
+    const rangeLabel = (r) => ({band: t("sa_range_band", "Whole band 868.0–869.0"), t1: t("sa_range_t1", "T1/C1 868.70–869.20"),
+      s1: t("sa_range_s1", "S1/T2 868.05–868.55")})[r.id];
+    const btn = (act, label, on, extra = "") => `<button class="btn sm${on ? " primary" : ""}" data-action="${act}" ${extra}${on ? " disabled" : ""}>${escapeHtml(label)}</button>`;
+    const stateLine = scanning
+      ? `<span class="pill warn">${escapeHtml(t("sa_scanning", "Scanning, {s} s left", {s: st.left_s ?? "?"}))}</span>`
+      : `<span class="pill ok">${escapeHtml(t("sa_idle", "Receiving normally"))}</span>`;
+    const controls = `<div class="card">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+        ${usable.map(b => `<button class="btn sm${b.name === board ? " primary" : ""}" data-action="sa-board" data-board="${escapeHtml(b.name)}"><span class="mt-dot board-dot" style="background:${colors.get(b.name) || FLOW_STATE.unknown}"></span>${escapeHtml(b.name)}${b.radio ? ` · ${escapeHtml(b.radio)}` : ""}</button>`).join("")}
+        <span style="margin-left:auto;">${stateLine}</span>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;">
+        ${SA_RANGES.map(r => btn("sa-range", rangeLabel(r), r.id === range.id, `data-range="${r.id}"`)).join("")}
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center;">
+        ${SA_DURATIONS.map(d => btn("sa-duration", t("sa_minutes", "{n} min", {n: d / 60}), d === dur, `data-duration="${d}"`)).join("")}
+        <span style="flex:1"></span>
+        ${scanning ? `<button class="btn" data-action="sa-stop">${escapeHtml(t("sa_stop", "Stop"))}</button>`
+          : `<button class="btn primary" data-action="sa-start"${state.saBusy ? " disabled" : ""}>${escapeHtml(t("sa_start", "Start scan"))}</button>`}
+      </div>
+      <p class="hint" style="margin:8px 0 0;">${escapeHtml(t("sa_warn", "While it scans, {board} receives no frames. It goes back to normal reception by itself when the time is up.", {board}))}</p>
+      ${st.error ? `<p class="hint" style="color:var(--bad);">${escapeHtml(t("sa_error", "The board refused: {msg}", {msg: st.error}))}</p>` : ""}
+    </div>`;
+    if (!scan.n) {
+      return `<div class="sa-page">${titleCard}${controls}<div class="card"><p class="hint">${escapeHtml(t("sa_no_data", "No scan in the last 15 minutes. Pick a range and a time and press Start scan."))}</p></div></div>`;
+    }
+    const chart = `<div class="card">
+      <h3>${escapeHtml(t("sa_spectrum", "Spectrum"))}</h3>
+      <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:12px;" class="hint">
+        <span><span class="sa-key" style="background:var(--accent)"></span> ${escapeHtml(t("sa_max", "maximum (any transmitter seen)"))}</span>
+        <span><span class="sa-key" style="background:var(--muted)"></span> ${escapeHtml(t("sa_avg", "average (noise)"))}</span>
+        <span><span class="sa-key" style="background:var(--good);opacity:.25"></span> ${escapeHtml(t("sa_channel_band", "channel ±{k} kHz (meter tolerance)", {k: x.ok_khz}))}</span>
+        <span>${escapeHtml(t("sa_frames", "{n} s of data", {n: scan.frames}))}</span>
+      </div>
+      ${saChartSvg(x, scan)}
+      <h3 style="margin-top:14px;">${escapeHtml(t("sa_waterfall", "Waterfall (newest on top)"))}</h3>
+      <canvas id="sa-wf" width="${scan.n}" height="${Math.max(1, asArray(scan.rows).length)}" style="width:100%;height:220px;image-rendering:pixelated;border-radius:4px;background:var(--surface-deep);"></canvas>
+    </div>`;
+    const peaks = asArray(scan.peaks);
+    const statusPill = (s) => ({ok: ["ok", t("sa_st_ok", "in tolerance")], edge: ["warn", t("sa_st_edge", "at the limit")],
+      off: ["bad", t("sa_st_off", "off the channel")]})[s] || ["muted", s];
+    const rows = peaks.map((p, i) => {
+      const [cls, label] = statusPill(p.status);
+      const sel = state.saSel === i;
+      // Near 868.30 the scan cannot tell an S1 meter from a T1 meter far off
+      // 868.95: the backend offers the YAML there as well.
+      const action = !p.yaml
+        ? `<span class="hint">${escapeHtml(t("sa_nothing", "nothing to change"))}</span>`
+        : `${p.status === "ok" ? `<span class="hint">${escapeHtml(t("sa_s1_or_t1", "S1 meter (listen_mode: s1), or a T1 meter far off"))}</span> ` : ""}<button class="btn sm" data-action="sa-yaml" data-i="${i}">YAML</button>`;
+      const sign = p.offset_khz > 0 ? "+" : "";
+      const main = `<tr data-action="sa-sel" data-i="${i}" style="cursor:pointer;${sel ? "background:var(--surface-active);" : ""}">
+        <td><strong>${escapeHtml(saFmtMHz(p.f_khz))}</strong> MHz</td>
+        <td>${escapeHtml(p.channel)} (${escapeHtml(saFmtMHz(p.channel_khz, 2))})</td>
+        <td>${escapeHtml(`${sign}${Math.round(p.offset_khz)} kHz · ${sign}${p.ppm} ppm`)}</td>
+        <td>${escapeHtml(String(p.flashes))}</td>
+        <td>${escapeHtml(`${p.max_dbm} dBm`)}</td>
+        <td><span class="pill ${cls}">${escapeHtml(label)}</span></td>
+        <td>${action}</td></tr>`;
+      return main;
+    }).join("");
+    // The YAML of the chosen row, under the table (a wide table scrolls).
+    const yp = peaks[state.saYaml];
+    const yamlPanel = yp && yp.yaml ? `<div style="margin-top:10px;">
+        <h3>${escapeHtml(t("sa_yaml_for", "YAML for {f} MHz", {f: saFmtMHz(yp.f_khz)}))}</h3>
+        <pre class="code">${escapeHtml(yp.yaml)}</pre>
+        <div class="actions" style="margin:6px 0;">
+          <button class="btn sm primary" data-action="sa-copy" data-i="${state.saYaml}">${escapeHtml(t("sa_copy", "Copy"))}</button>
+          <a class="btn sm" href="${escapeHtml(`#esp-yaml?chip=${encodeURIComponent((usable.find(b => b.name === board) || {}).radio || "")}&listen_mode=t1&frequency=${encodeURIComponent(yp.yaml_frequency)}`)}">${escapeHtml(t("sa_open_generator", "Open in Board YAML"))}</a>
+        </div>
+        <p class="hint">${escapeHtml(t("sa_yaml_warn", "A board set to this frequency stops hearing the usual meters on 868.95. Best use a second board for this meter. long_gfsk_packets stays a comment: the scan does not see how long the frames are."))}</p>
+      </div>` : "";
+    const table = `<div class="card">
+      <h3>${escapeHtml(t("sa_found", "Transmitters found"))}</h3>
+      ${peaks.length ? `<div class="table-wrap"><table class="table"><thead><tr>
+        <th>${escapeHtml(t("sa_col_freq", "Frequency"))}</th><th>${escapeHtml(t("sa_col_channel", "Nearest channel"))}</th>
+        <th>${escapeHtml(t("sa_col_offset", "Offset"))}</th><th>${escapeHtml(t("sa_col_flashes", "Seen (s)"))}</th>
+        <th>${escapeHtml(t("sa_col_power", "Max"))}</th><th>${escapeHtml(t("sa_col_status", "Status"))}</th><th></th>
+      </tr></thead><tbody>${rows}</tbody></table></div>${yamlPanel}`
+        : `<p class="hint">${escapeHtml(t("sa_no_peaks", "Nothing above the noise yet. Meters send every few seconds to minutes; give it time."))}</p>`}
+      <p class="hint">${escapeHtml(t("sa_found_hint", "A transmitter = points at least 15 dB above the noise. Within ±{ok} kHz of the channel a meter is in tolerance, up to ±{edge} kHz at the receiver's limit, further out a normal board does not hear it.", {ok: x.ok_khz, edge: x.edge_khz}))}</p>
+    </div>`;
+    return `<div class="sa-page">${titleCard}${controls}${chart}${table}</div>`;
+  }
+
+  function saChartSvg(x, scan) {
+    const W = 800, H = 240, L = 44, R = 8, T = 8, B = 26;
+    const n = scan.n, f0 = scan.f0_khz, step = scan.step_khz, f1 = f0 + step * (n - 1);
+    const vals = asArray(scan.max).concat(asArray(scan.avg));
+    const lo = Math.floor(Math.min(...vals) / 10) * 10 - 5;
+    const hi = Math.ceil(Math.max(...vals) / 10) * 10 + 5;
+    const fx = (khz) => L + (W - L - R) * (khz - f0) / Math.max(1, f1 - f0);
+    const fy = (dbm) => T + (H - T - B) * (hi - dbm) / Math.max(1, hi - lo);
+    const line = (arr) => asArray(arr).map((v, i) => `${fx(f0 + step * i).toFixed(1)},${fy(v).toFixed(1)}`).join(" ");
+    const bands = asArray(x.channels).filter(c => c.khz + x.edge_khz >= f0 && c.khz - x.edge_khz <= f1).map(c => `
+      <rect x="${fx(Math.max(f0, c.khz - x.ok_khz))}" y="${T}" width="${Math.max(0, fx(Math.min(f1, c.khz + x.ok_khz)) - fx(Math.max(f0, c.khz - x.ok_khz)))}" height="${H - T - B}" fill="var(--good)" opacity="0.12"/>
+      <line x1="${fx(c.khz)}" x2="${fx(c.khz)}" y1="${T}" y2="${H - B}" stroke="var(--good)" stroke-dasharray="3 3"/>
+      <text x="${fx(c.khz) + 3}" y="${T + 11}" font-size="11" fill="var(--good)">${escapeHtml(c.name)}</text>`).join("");
+    const grid = [];
+    for (let d = Math.ceil(lo / 10) * 10; d <= hi; d += 10) {
+      grid.push(`<line x1="${L}" x2="${W - R}" y1="${fy(d)}" y2="${fy(d)}" stroke="var(--line)" stroke-width="0.5"/><text x="${L - 4}" y="${fy(d) + 4}" font-size="10" text-anchor="end" fill="var(--muted)">${d}</text>`);
+    }
+    const tickStep = (f1 - f0) > 600 ? 100 : 50;
+    for (let k = Math.ceil(f0 / tickStep) * tickStep; k <= f1; k += tickStep) {
+      grid.push(`<text x="${fx(k)}" y="${H - 8}" font-size="10" text-anchor="middle" fill="var(--muted)">${saFmtMHz(k, 2)}</text>`);
+    }
+    const sel = asArray(scan.peaks)[state.saSel];
+    const selMark = sel ? `<line x1="${fx(sel.f_khz)}" x2="${fx(sel.f_khz)}" y1="${T}" y2="${H - B}" stroke="var(--warn)" stroke-width="2"/>` : "";
+    return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;margin-top:6px;" role="img" aria-label="${escapeHtml(t("sa_spectrum", "Spectrum"))}">
+      ${grid.join("")}${bands}
+      <text x="4" y="${T + 10}" font-size="10" fill="var(--muted)">dBm</text>
+      <polyline points="${line(scan.avg)}" fill="none" stroke="var(--muted)" stroke-width="1.2"/>
+      <polyline points="${line(scan.max)}" fill="none" stroke="var(--accent)" stroke-width="1.6"/>${selMark}
+    </svg>`;
+  }
+
+  // Waterfall: one row per second, newest on top; colour from the noise
+  // (dark) to noise + 40 dB (bright).
+  function saDrawWaterfall() {
+    const c = document.getElementById("sa-wf");
+    const scan = (state.sa || {}).scan || {};
+    const rows = asArray(scan.rows);
+    if (!c || !rows.length || !scan.n) return;
+    const ctx = c.getContext("2d");
+    const img = ctx.createImageData(scan.n, rows.length);
+    const all = rows.flat().slice().sort((a, b) => a - b);
+    const floor = all[Math.floor(all.length / 2)];
+    const ramp = (v) => {
+      const f = Math.max(0, Math.min(1, (v - floor) / 40));
+      // dark blue -> cyan -> yellow -> red
+      const stops = [[8, 10, 40], [0, 160, 200], [250, 220, 40], [235, 60, 50]];
+      const p = f * (stops.length - 1), i = Math.min(stops.length - 2, Math.floor(p)), k = p - i;
+      return stops[i].map((a, j) => Math.round(a + (stops[i + 1][j] - a) * k));
+    };
+    rows.slice().reverse().forEach((row, y) => {
+      row.forEach((v, xx) => {
+        const [r, g, b] = ramp(v);
+        const o = (y * scan.n + xx) * 4;
+        img.data[o] = r; img.data[o + 1] = g; img.data[o + 2] = b; img.data[o + 3] = 255;
+      });
+    });
+    ctx.putImageData(img, 0, 0);
+  }
+
   function renderRoute() {
     if (state.loading && !state.data) {
       return `
@@ -6331,6 +6544,12 @@
         // Hourly data: one refresh a minute is plenty.
         if (!state.reLoading && Date.now() - (state.reAt || 0) > 60000) loadRadioEnv(true);
         return shell(radioEnvPage());
+      case "spectrum":
+        if (!state.sa) {
+          loadSpectrum();
+          return shell(`<div class="card"><p>${escapeHtml(t("webui_loading", "Loading..."))}</p></div>`);
+        }
+        return shell(spectrumPage());
       case "diagnostics":
         return shell(espDiagPage());
       case "esp-yaml":
@@ -6435,6 +6654,7 @@
       app.innerHTML = newHtml;
     }
     syncTopScrollbars();
+    if (state.route === "spectrum") saDrawWaterfall();
     if (state.route === "discover" && window.__discoverFilterByValue) {
       window.__discoverFilterByValue();
     }
@@ -7004,6 +7224,61 @@
       return;
     }
 
+    if (action === "sa-board") {
+      state.saBoard = target.dataset.board || "";
+      state.saSel = null;
+      state.saYaml = null;
+      await loadSpectrum(true);
+      return;
+    }
+    if (action === "sa-range") {
+      state.saRange = target.dataset.range;
+      render();
+      return;
+    }
+    if (action === "sa-duration") {
+      state.saDuration = Number(target.dataset.duration);
+      render();
+      return;
+    }
+    if (action === "sa-sel") {
+      if (event.target.closest("button, a")) return;
+      const i = Number(target.dataset.i);
+      state.saSel = state.saSel === i ? null : i;
+      render();
+      return;
+    }
+    if (action === "sa-yaml") {
+      const i = Number(target.dataset.i);
+      state.saYaml = state.saYaml === i ? null : i;
+      render();
+      return;
+    }
+    if (action === "sa-copy") {
+      const p = asArray(state.sa?.scan?.peaks)[Number(target.dataset.i)];
+      if (p && p.yaml && await copyToClipboard(p.yaml)) toast(t("ey_copied", "YAML copied."));
+      return;
+    }
+    if (action === "sa-start" || action === "sa-stop") {
+      const board = state.sa?.board;
+      if (!board || state.saBusy) return;
+      const r = SA_RANGES.find(x => x.id === state.saRange) || SA_RANGES[0];
+      const d = SA_DURATIONS.includes(state.saDuration) ? state.saDuration : 300;
+      state.saBusy = true;
+      render();
+      try {
+        await postApi("spectrum/cmd", action === "sa-stop" ? {board, action: "stop"}
+          : {board, action: "start", f_start_khz: r.f0, f_stop_khz: r.f1, step_khz: r.step, duration_s: d});
+        toast(t("sa_sent", "Command sent to {board}.", {board}));
+      } catch (error) {
+        toast(error.message, true);
+      } finally {
+        state.saBusy = false;
+        await loadSpectrum(true);
+      }
+      return;
+    }
+
     if (action === "re-band") {
       const band = target.dataset.band || "all";
       if (band === (state.reBand || "all")) return;
@@ -7513,6 +7788,15 @@
       await loadRadioEnv(true);
       return;
     }
+    if (state.route === "spectrum" && state.sa) {
+      await loadSpectrum(true);
+      return;
+    }
+    // #esp-yaml?… from another tab: build the form again from the hash.
+    if (state.route === "esp-yaml" && location.hash.includes("?")) {
+      state.eyForm = null;
+      state.eyResult = null;
+    }
     if (state.route === "drivers") {
       state.xdrvMatches = null;
       if (state.xdrv) {
@@ -7522,6 +7806,11 @@
     }
     render();
   });
+
+  // While the spectrum tab is open: every 2 s (the board sends once a second).
+  window.setInterval(() => {
+    if (!document.hidden && state.route === "spectrum" && state.sa && !state.saLoading && !state.saBusy) loadSpectrum(true);
+  }, 2000);
 
   // While the Drivers tab is open: its list and the instance state every 30 s
   // (the instance starts a few seconds after a reload). The trial decodes are

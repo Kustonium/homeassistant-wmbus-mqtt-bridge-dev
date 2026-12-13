@@ -535,6 +535,59 @@ _ANSI = re.compile(r"\x1b\[[0-9;]*m")
 _ESPHOME_LOG = re.compile(r"^\[([A-Z])\]\[([^\]]*)\]:? ?(.*)$", re.S)
 
 
+class SpectrumBook:
+    """wmbus/<board>/spectrum(+/state) -> status_esp_spectrum.json (RAM).
+
+    The spectrum analyzer tab (spectrum.py): per board the scanner's retained
+    state and the last 15 minutes of its once-a-second frames. Nothing goes to
+    the data directory; a restart of the add-on starts empty, as a restart of
+    the board ends its scan. The file is rewritten at most twice a second.
+    """
+
+    KEEP_S = 900
+    MAX_FRAMES = 900
+    MAX_PAYLOAD = 4096
+    FILTERS = ("wmbus/+/spectrum", "wmbus/+/spectrum/state")
+
+    def __init__(self, path: str) -> None:
+        self.path = path
+        self.boards: dict = {}
+        self.last_write = 0.0
+
+    def deliver(self, topic_b: bytes, payload_b: bytes, _retain: bool = False) -> None:
+        topic = bl._s(topic_b)
+        parts = topic.split("/")
+        if len(parts) not in (3, 4) or parts[0] != "wmbus" or parts[2] != "spectrum":
+            return
+        if len(parts) == 4 and parts[3] != "state":
+            return
+        board = parts[1]
+        entry = self.boards.setdefault(board, {"state": {}, "frames": []})
+        now = bl.now()
+        if not payload_b:
+            if len(parts) == 4:  # retained state cleared
+                entry["state"] = {}
+        elif len(payload_b) <= self.MAX_PAYLOAD:
+            try:
+                data = json.loads(bl._s(payload_b))
+            except ValueError:
+                data = None
+            if isinstance(data, dict):
+                data["_rx"] = int(now)
+                if len(parts) == 4:
+                    entry["state"] = data
+                else:
+                    frames = entry["frames"]
+                    frames.append(data)
+                    cut = now - self.KEEP_S
+                    entry["frames"] = [f for f in frames[-self.MAX_FRAMES:] if f.get("_rx", 0) >= cut]
+        # Frames come once a second; the state message closing a scan always
+        # writes, so the last frame is never left behind.
+        if now - self.last_write >= 0.5 or len(parts) == 4:
+            _replace(self.path, json.dumps(self.boards, separators=(",", ":")).encode())
+            self.last_write = now
+
+
 class EspLogBook:
     """<node>/debug -> status_esp_log.tsv, the boards' own ESPHome log.
 

@@ -151,6 +151,7 @@ Dostępny w **5 językach** (EN/PL/DE/CS/SK) — przełącznik w prawym górnym 
 | **ODBIERANE / SZUKAJ** | Wykryci kandydaci + skonfigurowane w eterze; tu dodajesz/usuwasz liczniki i filtrujesz pokazane wartości. |
 | **LOGI / LOGI ESP** | Zdarzenia runtime i diagnostyka odbiorników ESP. **Eksport (zanonimizowany)** w nagłówku każdej sekcji pobiera ten log z numerami liczników zamienionymi na 99000001, 99000002, … (także w hex ramek) oraz z zamazanymi kluczami, numerami seryjnymi, adresami IP/MAC i nazwami sieci; przeczytaj go przed udostępnieniem. |
 | **ETER** | Jak gęsty jest eter wokół płytek wobec tej samej godziny we wcześniejsze dni tego samego typu. |
+| **ANALIZATOR WIDMA** | Przemiata pasmo 868 MHz płytką z `spectrum_scanner: true` (SX1262, LR1121): widmo, wodospad, wykryte nadajniki i ich odchyłka od kanału wM-Bus; dla licznika daleko od kanału gotowy YAML, żeby go odbierać. Nieaktywny, dopóki żadna płytka nie ma skanera. |
 | **PŁYTKI** | Kafelek każdej płytki z ustawieniami, które pozwala zmieniać z dodatku (tryb nasłuchu, diagnostyka), cztery kontrolki stanu i diagnostyka każdej płytki. |
 | **YAML PŁYTKI** | Składa konfigurację ESPHome dla nowej płytki odbiornika z gotowych zestawów komponentu albo samą część radiową dla własnej płytki (składaka). |
 | **USTAWIENIA / O PROJEKCIE** | Aktywna konfiguracja, info. |
@@ -516,6 +517,28 @@ odebranych ramkach, a tabela płytek pokazuje `diagnostic_mode` każdej płytki 
 podpowiedzią przy tych, gdzie jest wyłączony. Liczby są trzymane per płytka
 i godzina przez 15 dni w `/data/radio_env_hours.json` (kilka KB). Tylko
 wyświetlanie: niczego nie zmienia w odbiorze.
+
+### Zakładka Analizator widma (ANALIZATOR WIDMA)
+
+Płytka z radiem SX1262 albo LR1121 może zamiast odbierać przemiatać pasmo
+868 MHz i pokazać, które częstotliwości są zajęte. Tak znajdziesz liczniki
+nadające poza swoim kanałem, których zwykły odbiornik nigdy nie słyszy.
+
+- Włącz go w YAML płytki (`wmbus_radio: spectrum_scanner: true`) i wgraj. Bez
+  takiej płytki zakładka jest nieaktywna i podaje, które z Twoich płytek to
+  potrafią (CC1101 i SX1276 nie). Firmware ze skanerem jest w przygotowaniu.
+- Wybierz płytkę, zakres (całe pasmo, T1/C1 albo S1/T2) i czas (1, 5 albo
+  15 minut), potem **Start skanu**. W trakcie skanu ta płytka nie odbiera ramek;
+  pozostałe odbierają normalnie. Po upływie czasu sama wraca do zwykłego odbioru.
+- Wykres pokazuje maksimum (każdy zauważony nadajnik) i średnią (szum) z kanałami
+  868,30 i 868,95 oraz tolerancją licznika ±52 kHz; wodospad pokazuje ostatnie
+  5 minut. Dodatek trzyma 15 minut w pamięci.
+- **Wykryte nadajniki**: częstotliwość, najbliższy kanał, odchyłka w kHz i ppm,
+  ile sekund był widziany, maksymalny poziom i stan: w normie (±52 kHz), na
+  granicy (±74 kHz, tolerancja odbiornika) albo poza kanałem. Dla licznika poza
+  kanałem **YAML** podaje linie do dopisania w składni generatora YAML płytki,
+  a **Otwórz w YAML płytki** wypełnia nimi generator. Płytka ustawiona na tę
+  częstotliwość przestaje słyszeć zwykłe liczniki na 868,95, więc użyj drugiej.
 
 ### Zakładka YAML płytki (YAML PŁYTKI)
 
