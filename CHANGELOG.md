@@ -1,3 +1,11 @@
+## 1.6.35-dev.566
+
+### Added
+- frequency and long frames fields in the board YAML generator (000a55a)
+
+### Fixed
+- replace the mint board colour, too close to blue and teal (226bac8)
+
 ## 1.6.35-dev.565
 
 ### Added
