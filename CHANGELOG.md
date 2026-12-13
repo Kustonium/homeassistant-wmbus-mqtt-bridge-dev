@@ -1,3 +1,13 @@
+## 1.6.35-dev.568
+
+### Added
+- spectrum analyzer names the meter behind a transmitter (09b8422)
+- spectrum analyzer tab (3b46ccb)
+
+### Fixed
+- spectrum tab lists boards from their health pulse; last axis label not cut (cd7bf96)
+- spectrum chart colours in style, not in SVG paint attributes (a141143)
+
 ## 1.6.35-dev.567
 
 ### Added
