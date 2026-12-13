@@ -517,6 +517,11 @@ mimo svojho kanála, ktoré bežný prijímač nikdy nepočuje.
   kanála dá **YAML** riadky v syntaxi generátora YAML dosky a **Otvoriť v YAML
   dosky** nimi vyplní generátor. Takto nastavená doska prestane počuť bežné
   merače na 868,95, použi druhú dosku.
+- **Merač**: ktorý merač to pravdepodobne je. Skener nič nedekóduje; doplnok
+  páruje jeho záblesky s rámcami, ktoré tvoje ostatné dosky prijali v tých
+  istých sekundách (potrebné metadáta `/rx` z dosiek). Číslo sa objaví po
+  najmenej 3 zhodných zábleskoch, menej = „?“ a kandidáti. Merač, ktorý žiadna
+  iná doska nepočuje (ďaleko mimo kanála), zostane bez čísla.
 
 ### Záložka YAML dosky (YAML DOSKY)
 

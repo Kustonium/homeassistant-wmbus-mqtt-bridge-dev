@@ -515,6 +515,11 @@ kanál, které běžný přijímač nikdy neslyší.
   **YAML** řádky v syntaxi generátoru YAML desky a **Otevřít v YAML desky** jimi
   vyplní generátor. Takto nastavená deska přestane slyšet běžné měřiče na
   868,95, použij druhou desku.
+- **Měřič**: který měřič to pravděpodobně je. Skener nic nedekóduje; doplněk
+  páruje jeho záblesky s rámci, které tvé ostatní desky přijaly ve stejných
+  sekundách (potřebná metadata `/rx` z desek). Číslo se objeví po nejméně
+  3 shodných záblescích, méně = „?“ a kandidáti. Měřič, který žádná jiná deska
+  neslyší (daleko mimo kanál), zůstane bez čísla.
 
 ### Záložka YAML desky (YAML DESKY)
 

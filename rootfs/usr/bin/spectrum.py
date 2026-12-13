@@ -37,6 +37,12 @@ RANGE_KHZ = (863000, 870000)
 MAX_POINTS = 201
 DURATION_S = (10, 900)
 KEEP_S = 900  # 15 minutes of frames per board, in memory only
+# Naming a transmitter (meter_guess): a flash and a frame another board
+# received within MATCH_S seconds of it count as one hit; a meter is named when
+# it has at least MIN_HITS hits, matches at least half the flashes and has
+# twice the hits of the next meter. Fewer hits = candidates only.
+MATCH_S = 1
+MIN_HITS = 3
 
 
 def decode(b64: str) -> list[int]:
@@ -116,8 +122,9 @@ def aggregate(frames: list[dict]) -> dict | None:
     hold = [max(r[i] for r in rows) for i in range(n)]
     mean = ([round(10 * math.log10(sum(_mw(a[i]) for a in avgs) / len(avgs)), 1) for i in range(n)]
             if avgs else [])
+    times = [int(f.get("t") or f.get("_rx") or 0) for f in frames]
     return {"f0_khz": int(last["f0_khz"]), "step_khz": int(last["step_khz"]), "n": n,
-            "frames": len(frames), "rows": rows, "max": hold, "avg": mean}
+            "frames": len(frames), "rows": rows, "times": times, "max": hold, "avg": mean}
 
 
 def find_peaks(agg: dict | None) -> list[dict]:
@@ -147,7 +154,9 @@ def find_peaks(agg: dict | None) -> list[dict]:
         f = f0 + step * sum(i * wi for i, wi in zip(run, w)) / sum(w)
         ch, name = nearest_channel(f)
         off = f - ch
-        flashes = sum(1 for r in agg["rows"] if max(r[i] for i in run) >= thr)
+        flash_t = [t for r, t in zip(agg["rows"], agg.get("times") or [0] * len(agg["rows"]))
+                   if max(r[i] for i in run) >= thr]
+        flashes = len(flash_t)
         out.append({
             "f_khz": round(f, 1),
             "lo_khz": f0 + step * run[0], "hi_khz": f0 + step * run[-1],
@@ -155,8 +164,50 @@ def find_peaks(agg: dict | None) -> list[dict]:
             "offset_khz": round(off, 1), "ppm": round(off / ch * 1e6),
             "max_dbm": max(hold[i] for i in run), "flashes": flashes,
             "status": status(off),
+            "_flash_t": flash_t,
         })
     return out
+
+
+def rx_epoch(rec: dict) -> int:
+    """When a board received a frame: its own clock (received_at, SNTP), else
+    when the add-on got the message."""
+    import datetime
+    v = rec.get("received_at")
+    if isinstance(v, str) and v:
+        try:
+            return int(datetime.datetime.fromisoformat(v.replace("Z", "+00:00")).timestamp())
+        except ValueError:
+            pass
+    try:
+        return int(rec.get("bridge_rx_time") or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def name_peak(peak: dict, events: list) -> None:
+    """Which meter a transmitter probably is, from frames other boards received
+    at the same seconds (events: (epoch, meter id, mode)). The scanner itself
+    decodes nothing; a meter nobody else hears (far off its channel) stays
+    unnamed."""
+    flashes = peak.get("_flash_t") or []
+    if not flashes or not events:
+        return
+    modes = ("S1",) if peak["channel"] == "S1" else ("T1", "C1")
+    hits: dict = {}
+    for ft in flashes:
+        seen = {m for t, m, md in events if abs(t - ft) <= MATCH_S and m and (not md or md.upper() in modes)}
+        for m in seen:
+            hits[m] = hits.get(m, 0) + 1
+    if not hits:
+        return
+    ranked = sorted(hits.items(), key=lambda kv: (-kv[1], kv[0]))
+    best, n = ranked[0]
+    second = ranked[1][1] if len(ranked) > 1 else 0
+    if n >= MIN_HITS and n * 2 >= len(flashes) and n >= 2 * second:
+        peak["meter"] = {"id": best, "hits": n, "flashes": len(flashes)}
+    else:
+        peak["meter_candidates"] = [{"id": m, "hits": h} for m, h in ranked[:3]]
 
 
 def yaml_frequency(f_khz: float) -> str:
@@ -178,7 +229,7 @@ def yaml_block(f_khz: float, listen_mode: str = "t1") -> str:
     ])
 
 
-def board_view(entry: dict | None, now: float) -> dict:
+def board_view(entry: dict | None, now: float, events: list | None = None) -> dict:
     """One board for the tab: its state, the last frames, peaks, YAML."""
     entry = entry if isinstance(entry, dict) else {}
     frames = [f for f in (entry.get("frames") or []) if isinstance(f, dict)
@@ -186,6 +237,8 @@ def board_view(entry: dict | None, now: float) -> dict:
     agg = aggregate(frames)
     peaks = find_peaks(agg)
     for p in peaks:
+        name_peak(p, events or [])
+        p.pop("_flash_t", None)
         # Near 868.30 a peak may be an S1 meter on its channel, or a T1 meter
         # sending far off 868.95 (both seen in the field): the scan cannot
         # tell them apart, so the YAML for T1 there is offered too.

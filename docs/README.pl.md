@@ -539,6 +539,12 @@ nadające poza swoim kanałem, których zwykły odbiornik nigdy nie słyszy.
   kanałem **YAML** podaje linie do dopisania w składni generatora YAML płytki,
   a **Otwórz w YAML płytki** wypełnia nimi generator. Płytka ustawiona na tę
   częstotliwość przestaje słyszeć zwykłe liczniki na 868,95, więc użyj drugiej.
+- **Licznik**: który licznik to prawdopodobnie jest. Skaner niczego nie
+  dekoduje; dodatek kojarzy jego błyski z ramkami, które Twoje inne płytki
+  odebrały w tych samych sekundach (potrzebne metadane `/rx` z płytek). Numer
+  pojawia się po co najmniej 3 zgodnych błyskach, poniżej z „?” i kandydatami.
+  Licznik, którego żadna inna płytka nie słyszy (daleko poza kanałem), zostaje
+  bez numeru.
 
 ### Zakładka YAML płytki (YAML PŁYTKI)
 

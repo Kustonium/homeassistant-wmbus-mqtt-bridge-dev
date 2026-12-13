@@ -543,6 +543,11 @@ their channel, which a normal receiver never hears.
   Board YAML generator's own syntax, and **Open in Board YAML** fills the
   generator with them. A board set to that frequency stops hearing the usual
   868.95 meters, so use a second board.
+- **Meter**: which meter a transmitter probably is. The scanner decodes nothing;
+  the add-on matches its flashes with the frames your other boards received in
+  the same seconds (needs the boards' `/rx` metadata). Named after at least 3
+  matching flashes, with "?" and the candidates below that. A meter no other
+  board hears, far off its channel, stays unnamed.
 
 ### Board YAML tab (BOARD YAML)
 

@@ -5027,7 +5027,33 @@ def spectrum_payload(board: str = "") -> dict:
            "channels": [{"khz": k, "name": n} for k, n in _sp.CHANNELS],
            "ok_khz": _sp.OK_KHZ, "edge_khz": _sp.EDGE_KHZ}
     if board:
-        out["scan"] = _sp.board_view(spec.get(board), time.time())
+        now = time.time()
+        out["scan"] = _sp.board_view(spec.get(board), now, _spectrum_rx_events(board, now))
+    return out
+
+
+def _spectrum_rx_events(scanner: str, now: float) -> list:
+    """(epoch, meter id, mode) of the frames the OTHER boards received in the
+    last 15 minutes, from the /rx history; empty when no board sends /rx."""
+    try:
+        with open(ESP_RF_RX_HISTORY_FILE, "rb") as fh:
+            fh.seek(0, os.SEEK_END)
+            fh.seek(max(0, fh.tell() - 4 * 1024 * 1024))
+            tail = fh.read().decode("utf-8", "replace").splitlines()[1:]
+    except OSError:
+        return []
+    cut = now - _sp.KEEP_S - 60
+    out = []
+    for line in tail:
+        try:
+            rec = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(rec, dict) or rec.get("source") == scanner:
+            continue
+        if safe_int(rec.get("bridge_rx_time")) < cut:
+            continue
+        out.append((_sp.rx_epoch(rec), str(rec.get("meter_id") or ""), str(rec.get("mode") or "")))
     return out
 
 
