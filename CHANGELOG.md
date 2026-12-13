@@ -1,3 +1,12 @@
+## 1.6.35-dev.569
+
+### Added
+- spectrum analyzer names the meter behind a transmitter (09b8422)
+
+### Fixed
+- spectrum meter labels of close transmitters no longer overlap (050bec4)
+- spectrum tab lists boards from their health pulse; last axis label not cut (cd7bf96)
+
 ## 1.6.35-dev.568
 
 ### Added
