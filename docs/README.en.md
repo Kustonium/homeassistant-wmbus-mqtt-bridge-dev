@@ -533,6 +533,13 @@ download it), check it and install it. The add-on writes nothing for you.
 - "Add restart reason, uptime and free memory" (on by default) adds ESPHome
   `debug` and `uptime` entities, so an unexpected restart can be explained from
   Home Assistant.
+- **Frequency (MHz)**: leave it empty for the mode's default (868.95, S1
+  868.30). Fill it in only for a meter that sends off the usual channel; `868,35`
+  and `868.35` both work and are written as `frequency: 868.35`. A board set
+  this way stops hearing the usual 868.95 meters, so use a second board for it.
+- **Long frames (`long_gfsk_packets`)**, offered for SX1262 boards only: turn it
+  on only for meters that send more than about 150 bytes, such as a three-phase
+  electricity meter. Empty keeps the preset's value.
 - **Own board (DIY)** at the end of the board list is for a board that is not
   among the presets. It generates only the radio half (MQTT, time, SPI and
   `wmbus_radio`), built on the preset of the chosen radio chip. Create the base

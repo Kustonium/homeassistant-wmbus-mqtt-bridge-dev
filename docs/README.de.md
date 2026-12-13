@@ -539,6 +539,14 @@ herunterladen), prüfen und installieren. Das Add-on speichert nichts für dich.
   ESPHome-`secrets.yaml` braucht.
 - „Neustartgrund, Laufzeit und freien Speicher hinzufügen“ (standardmäßig an)
   fügt ESPHome-Entitäten `debug` und `uptime` hinzu.
+- **Frequenz (MHz)**: leer lassen für den Standard des Modus (868,95, S1
+  868,30). Nur für einen Zähler ausfüllen, der neben dem üblichen Kanal sendet;
+  `868,35` und `868.35` funktionieren beide und werden als `frequency: 868.35`
+  geschrieben. Eine so eingestellte Platine hört die üblichen Zähler auf 868,95
+  nicht mehr, nimm dafür am besten eine zweite Platine.
+- **Lange Telegramme (`long_gfsk_packets`)**, nur für SX1262-Platinen: nur für
+  Zähler einschalten, die mehr als ~150 Byte senden, z. B. ein dreiphasiger
+  Stromzähler. Leer behält den Wert der Vorlage.
 - **Eigene Platine (Eigenbau)** am Ende der Platinenliste ist für eine Platine
   ohne Vorlage. Erzeugt wird nur der Funkteil (MQTT, Zeit, SPI und
   `wmbus_radio`), auf Basis der Vorlage des gewählten Funkchips. Zuerst in

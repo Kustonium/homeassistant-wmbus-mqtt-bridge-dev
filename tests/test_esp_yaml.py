@@ -105,6 +105,62 @@ def _required_pins(chip):
     return {p["name"]: p["example"] for p in c["spi_pins"] + c["pins"] if p["required"]}
 
 
+def _radio_line(text, key):
+    m = re.search(r"^wmbus_radio:\n((?:[ #].*\n|\n)*)", text, re.M)
+    block = m.group(1) if m else ""
+    found = re.findall(rf"^  {key}:\s*([^#\n]*?)\s*(?:#.*)?$", block, re.M)
+    return found[-1] if found else None
+
+
+def _preset_of(chip):
+    return next(p for p in esp_yaml.catalog()["presets"] if p["radio_type"] == chip)
+
+
+class ValueOptionTest(unittest.TestCase):
+    """frequency and long_gfsk_packets: typed values from the manifest."""
+
+    def test_catalog_offers_frequency_with_range_and_long_frames_for_sx1262(self):
+        q = esp_yaml.catalog()["options"]
+        self.assertEqual(q["frequency"]["type"], "float")
+        self.assertLess(q["frequency"]["min"], 868)
+        self.assertGreater(q["frequency"]["max"], 869)
+        self.assertEqual(q["long_gfsk_packets"]["chips"], ["SX1262"])
+
+    def test_frequency_with_comma_is_written_with_a_dot(self):
+        for raw, want in (("868,35", "868.35"), ("868.3", "868.3"), ("868.950", "868.95"), ("868", "868.0")):
+            with self.subTest(raw=raw):
+                r = esp_yaml.generate({"preset": _preset_of("SX1262")["id"], "frequency": raw})
+                self.assertEqual(_radio_line(r["yaml"], "frequency"), want)
+                if yaml is not None:
+                    self.assertAlmostEqual(_parse(r["yaml"])["wmbus_radio"]["frequency"], float(want))
+
+    def test_empty_frequency_leaves_the_preset_as_it_is(self):
+        pid = _preset_of("SX1276")["id"]
+        a = esp_yaml.generate({"preset": pid})["yaml"]
+        b = esp_yaml.generate({"preset": pid, "frequency": ""})["yaml"]
+        self.assertEqual(a, b)
+        self.assertIsNone(_radio_line(a, "frequency"))
+
+    def test_bad_frequency_is_refused(self):
+        pid = _preset_of("SX1262")["id"]
+        for raw in ("1000", "100", "abc", "868.3.5"):
+            with self.subTest(raw=raw), self.assertRaises(esp_yaml.GeneratorError):
+                esp_yaml.generate({"preset": pid, "frequency": raw})
+
+    def test_long_frames_only_on_sx1262(self):
+        r = esp_yaml.generate({"preset": _preset_of("SX1262")["id"], "long_gfsk_packets": "true"})
+        self.assertEqual(_radio_line(r["yaml"], "long_gfsk_packets"), "true")
+        for chip in ("SX1276", "CC1101", "LR1121"):
+            with self.subTest(chip=chip), self.assertRaises(esp_yaml.GeneratorError):
+                esp_yaml.generate({"preset": _preset_of(chip)["id"], "long_gfsk_packets": "true"})
+
+    def test_own_board_snippet_takes_the_frequency_too(self):
+        c = esp_yaml.catalog()["custom"]["SX1262"]
+        pins = {p["name"]: p["example"] for p in c["spi_pins"] + c["pins"] if p["required"]}
+        r = esp_yaml.generate({"preset": "custom", "radio_type": "SX1262", "frequency": "868,3", **pins})
+        self.assertEqual(_radio_line(r["yaml"], "frequency"), "868.3")
+
+
 class SnippetTest(unittest.TestCase):
     def test_every_chip_generates_a_radio_only_snippet(self):
         cat = esp_yaml.catalog()
