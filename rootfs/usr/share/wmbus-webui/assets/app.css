@@ -162,7 +162,7 @@
   --medium-warm-water: #f09040;
   --medium-water: #40c0e0;
   /* Board palette (Panel flow, board tiles) */
-  --board-10: #7ee0c3;
+  --board-10: #f2f5f8;
   --board-11: #f0a3ff;
   --board-12: #d4b85a;
   --board-3: #ff6fa5;
@@ -352,7 +352,7 @@
   --medium-heat: #bd4410;
   --medium-warm-water: #a8570a;
   --medium-water: #0a7a99;
-  --board-10: #128a6b;
+  --board-10: #1f2328;
   --board-11: #a53bc0;
   --board-12: #7d6a0e;
   --board-3: #cc2f69;
@@ -505,7 +505,7 @@
   --medium-heat: #f4a078;
   --medium-warm-water: #f4b178;
   --medium-water: #7ad3e9;
-  --board-10: #9ee8d2;
+  --board-10: #ffffff;
   --board-11: #f2acff;
   --board-12: #e1cd8b;
   --board-3: #ff90b9;

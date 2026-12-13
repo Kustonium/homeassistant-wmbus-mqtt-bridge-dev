@@ -16,6 +16,7 @@
 
 ### Changed
 - Received / Search: each board in the reception column now has the same colour dot as on the Panel, so a board is recognised at a glance on both tabs.
+- Board colours: the mint shade is replaced with silver (black in the light theme). Next to the blue and teal boards it looked like the same colour, so two boards could not be told apart on the Panel and in the reception column.
 
 <!-- PROMOTE-CHANGELOG-REQUIRED: replace this placeholder with release notes before promoting. -->
 
