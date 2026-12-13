@@ -58,6 +58,7 @@
 
 ### Fixed
 - Spectrum analyzer: while no board has the scanner, the tab now lists every board that sends its health pulse with its radio chip (it listed only boards with diagnostics on); the last frequency label of the chart is no longer cut off.
+- Spectrum analyzer: meter numbers of transmitters close to each other no longer print over each other on the chart (each takes a free lane at the top with a line to its transmitter); "?" guesses are shown in the table only.
 
 <!-- PROMOTE-CHANGELOG-REQUIRED: replace this placeholder with release notes before promoting. -->
 
