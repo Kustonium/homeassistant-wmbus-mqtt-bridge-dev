@@ -508,6 +508,14 @@ nahraj. Doplnok nič neukladá za teba.
   potrebuje tvoj `secrets.yaml` v ESPHome.
 - „Pridať dôvod reštartu, čas behu a voľnú pamäť“ (predvolene zapnuté) pridá
   entity ESPHome `debug` a `uptime`.
+- **Frekvencia (MHz)**: nechaj prázdne pre predvolenú hodnotu režimu (868,95,
+  S1 868,30). Vyplň ju len pre merač, ktorý vysiela mimo obvyklého kanála;
+  `868,35` aj `868.35` fungujú rovnako a zapíšu sa ako `frequency: 868.35`.
+  Takto nastavená doska prestane počuť bežné merače na 868,95, preto na to
+  použi druhú dosku.
+- **Dlhé rámce (`long_gfsk_packets`)**, len pre dosky s SX1262: zapni len pre
+  merače, ktoré posielajú viac ako ~150 bajtov, napr. trojfázový elektromer.
+  Prázdne ponechá hodnotu z predlohy.
 - **Vlastná doska (DIY)** na konci zoznamu dosiek je pre dosku mimo šablón.
   Vytvorí len rádiovú časť (MQTT, čas, SPI a `wmbus_radio`), postavenú na
   šablóne zvoleného rádiového čipu. Najprv vytvor základ v ESPHome (New device:

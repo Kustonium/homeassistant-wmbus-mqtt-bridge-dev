@@ -532,6 +532,14 @@ sprawdź i wgraj. Dodatek niczego za Ciebie nie zapisuje.
 - „Dodaj przyczynę restartu, czas pracy i wolną pamięć” (domyślnie włączone)
   dodaje encje ESPHome `debug` i `uptime`, żeby niespodziewany restart dało się
   wyjaśnić z Home Assistant.
+- **Częstotliwość (MHz)**: zostaw puste, a płytka użyje domyślnej dla trybu
+  (868,95, S1 868,30). Wpisz ją tylko dla licznika, który nadaje poza zwykłym
+  kanałem; `868,35` i `868.35` działają tak samo i trafiają do YAML jako
+  `frequency: 868.35`. Tak ustawiona płytka przestaje słyszeć zwykłe liczniki na
+  868,95, więc najlepiej użyj do tego drugiej płytki.
+- **Długie ramki (`long_gfsk_packets`)**, tylko dla płytek z SX1262: włącz je
+  tylko dla liczników wysyłających ponad ~150 bajtów, np. trójfazowego licznika
+  prądu. Puste zostawia wartość z zestawu.
 - **Własna płytka (składak)** na końcu listy płytek jest dla płytki spoza
   gotowych zestawów. Generuje tylko część radiową (MQTT, czas, SPI i
   `wmbus_radio`), opartą na zestawie wybranego układu radiowego. Najpierw utwórz

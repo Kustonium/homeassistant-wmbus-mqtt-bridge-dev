@@ -6158,6 +6158,8 @@
       listen_mode: d.listen_mode || "",
       diagnostic_mode: d.diagnostic_mode || "",
       log_language: d.log_language || "",
+      frequency: d.frequency || "",
+      long_gfsk_packets: d.long_gfsk_packets || "",
       health: true,
     };
   }
@@ -6203,7 +6205,14 @@
     if (x.error || !Array.isArray(x.presets) || !x.presets.length) {
       return `<div class="card"><p>${escapeHtml(t("ey_load_failed", "Could not load the board presets."))}</p></div>`;
     }
-    if (!state.eyForm) state.eyForm = eyFormFor(x.presets[0]);
+    if (!state.eyForm) {
+      // #esp-yaml?preset=…&listen_mode=…&frequency=… fills the form, so another
+      // tab can hand over a board and a frequency without retyping.
+      const q = new URLSearchParams((location.hash.split("?")[1]) || "");
+      const want = x.presets.find(p => p.id === q.get("preset")) || x.presets[0];
+      state.eyForm = eyFormFor(want);
+      for (const k of ["listen_mode", "frequency", "long_gfsk_packets"]) if (q.get(k)) state.eyForm[k] = q.get(k);
+    }
     const f = state.eyForm;
     const opts = x.options || {};
     const sel = (field, choices, cur) => `<select id="ey-${field}" data-ey-field="${field}">${choices.map(c =>
@@ -6254,6 +6263,12 @@
           ${opts.listen_mode ? field("listen_mode", t("ey_listen_mode", "Listen mode"), sel("listen_mode", opts.listen_mode.choices || [], f.listen_mode)) : ""}
           ${opts.diagnostic_mode ? field("diagnostic_mode", t("ey_diagnostic_mode", "Diagnostics"), sel("diagnostic_mode", opts.diagnostic_mode.choices || [], f.diagnostic_mode)) : ""}
           ${opts.log_language ? field("log_language", t("ey_log_language", "Board log language"), sel("log_language", opts.log_language.choices || [], f.log_language)) : ""}
+          ${opts.frequency ? field("frequency", `${t("ey_frequency", "Frequency (MHz)")} - ${t("ey_frequency_hint", "empty = default of the mode: 868.95, S1 868.30")}`,
+            `<input id="ey-frequency" data-ey-field="frequency" inputmode="decimal" maxlength="10" placeholder="868.95" value="${escapeHtml(f.frequency || "")}">`) : ""}
+          ${opts.long_gfsk_packets && asArray(opts.long_gfsk_packets.chips).includes(String(isCustom ? f.radio_type : (x.presets.find(p => p.id === f.preset) || {}).radio_type || "").toUpperCase())
+            ? field("long_gfsk_packets", `${t("ey_long_gfsk", "Long frames (long_gfsk_packets)")} - ${t("ey_long_gfsk_hint", "only for meters sending more than ~150 bytes, e.g. a three-phase electricity meter")}`,
+              `<select id="ey-long_gfsk_packets" data-ey-field="long_gfsk_packets"><option value="">${escapeHtml(t("ey_default", "default: {value}", {value: String(opts.long_gfsk_packets.default)}))}</option>${["false", "true"].map(c =>
+                `<option value="${c}"${c === String(f.long_gfsk_packets) ? " selected" : ""}>${c}</option>`).join("")}</select>`) : ""}
         </div>${customFields}
         <label style="display:flex;gap:8px;align-items:center;margin:10px 0;">
           <input type="checkbox" data-ey-field="health"${f.health ? " checked" : ""}> ${escapeHtml(t("ey_health", "Add restart reason, uptime and free memory"))}

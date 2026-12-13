@@ -21,6 +21,7 @@
 ### Added
 - A board that stops sending its health pulse is now flagged. After 10 minutes of silence the Boards tab shows it as an alarm with the reason (switched off, lost Wi-Fi or MQTT, or hung), and the Panel draws its node in red instead of grey. Before, a board that hung for a day still read "OK".
 - New `binary_sensor.wmbus_<board>_online` (connectivity) for every board that sends the health pulse, in the "wMBus Bridge" device. It turns off after 10 minutes without a pulse, so an automation can notify you; if the add-on itself stops, it becomes unavailable.
+- Board YAML: two new fields. **Frequency (MHz)** for a meter that sends off the usual channel (empty = the mode's default; `868,35` is written as `frequency: 868.35`), and **Long frames** (`long_gfsk_packets`) for SX1262 boards. Allowed values come from the component's manifest. The tab can also be opened pre-filled: `#esp-yaml?preset=…&listen_mode=…&frequency=…`.
 
 ### Changed
 - Received / Search: each board in the reception column now has the same colour dot as on the Panel, so a board is recognised at a glance on both tabs.
