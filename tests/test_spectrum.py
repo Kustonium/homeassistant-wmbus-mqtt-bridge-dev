@@ -189,5 +189,31 @@ class BookTest(unittest.TestCase):
         self.assertIn("status_esp_spectrum.json", bl.RUNTIME_LOGS)
 
 
+class PayloadTest(unittest.TestCase):
+    """api/spectrum lists every board that sends its health pulse, with its chip."""
+
+    def test_boards_from_health_pulse_and_config(self):
+        import importlib.util
+        with tempfile.TemporaryDirectory() as d:
+            os.environ["WMBUS_BASE"] = d
+            os.environ["WMBUS_RUNTIME"] = d
+            spec = importlib.util.spec_from_file_location("wmbus_webui_spectrum", BIN / "webui.py")
+            webui = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(webui)
+            Path(d, "status_esp_health.json").write_text(json.dumps({
+                "board-a": {"chip": "sx1262", "_bridge_rx_epoch": 1},
+                "board-b": {"chip": "CC1101", "_bridge_rx_epoch": 1}}), encoding="utf-8")
+            Path(d, "status_esp_spectrum.json").write_text(json.dumps({
+                "board-a": {"state": {"available": True, "state": "idle"}, "frames": []}}), encoding="utf-8")
+            out = webui.spectrum_payload()
+            by = {b["name"]: b for b in out["boards"]}
+            self.assertEqual(set(by), {"board-a", "board-b"})
+            self.assertEqual(by["board-a"]["radio"], "SX1262")
+            self.assertTrue(by["board-a"]["available"])
+            self.assertEqual(by["board-b"]["radio"], "CC1101")
+            self.assertFalse(by["board-b"]["available"])
+            self.assertEqual(out["board"], "board-a")
+
+
 if __name__ == "__main__":
     unittest.main()

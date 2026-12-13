@@ -45,6 +45,9 @@
 - Received / Search: each board in the reception column now has the same colour dot as on the Panel, so a board is recognised at a glance on both tabs.
 - Board colours: the mint shade is replaced with silver (black in the light theme). Next to the blue and teal boards it looked like the same colour, so two boards could not be told apart on the Panel and in the reception column.
 
+### Fixed
+- Spectrum analyzer: while no board has the scanner, the tab now lists every board that sends its health pulse with its radio chip (it listed only boards with diagnostics on); the last frequency label of the chart is no longer cut off.
+
 <!-- PROMOTE-CHANGELOG-REQUIRED: replace this placeholder with release notes before promoting. -->
 
 ## 1.6.34-dev.562

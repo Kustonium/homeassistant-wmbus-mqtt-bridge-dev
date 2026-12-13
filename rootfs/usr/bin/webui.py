@@ -4999,13 +4999,18 @@ def spectrum_payload(board: str = "") -> dict:
     of the chosen one (default: the first board with the scanner)."""
     spec = _spectrum_boards()
     config = _esp_diag_config()
-    names = sorted(set(spec) | set(config))
+    # Every board that sends its health pulse is listed, with the chip from the
+    # pulse; diag/config only comes with diagnostics on, so it is not enough.
+    health = read_json(STATUS_ESP_HEALTH_JSON)
+    health = {k: v for k, v in health.items() if isinstance(v, dict)} if isinstance(health, dict) else {}
+    names = sorted(set(spec) | set(config) | set(health))
     boards = []
     for name in names:
         st = (spec.get(name) or {}).get("state") or {}
         boards.append({
             "name": name,
-            "radio": (config.get(name) or {}).get("radio", ""),
+            "radio": ((config.get(name) or {}).get("radio")
+                      or str((health.get(name) or {}).get("chip") or "")).strip().upper(),
             "available": bool(st.get("available")),
             "known": bool(st),
             "state": str(st.get("state") or ""),

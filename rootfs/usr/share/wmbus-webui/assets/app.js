@@ -6452,7 +6452,9 @@
     }
     const tickStep = (f1 - f0) > 600 ? 100 : 50;
     for (let k = Math.ceil(f0 / tickStep) * tickStep; k <= f1; k += tickStep) {
-      grid.push(`<text x="${fx(k)}" y="${H - 8}" font-size="10" text-anchor="middle" style="fill:var(--muted)">${saFmtMHz(k, 2)}</text>`);
+      // The first and last labels sit at the plot edge: anchor them inwards.
+      const anchor = fx(k) > W - R - 20 ? "end" : fx(k) < L + 20 ? "start" : "middle";
+      grid.push(`<text x="${fx(k)}" y="${H - 8}" font-size="10" text-anchor="${anchor}" style="fill:var(--muted)">${saFmtMHz(k, 2)}</text>`);
     }
     const sel = asArray(scan.peaks)[state.saSel];
     const selMark = sel ? `<line x1="${fx(sel.f_khz)}" x2="${fx(sel.f_khz)}" y1="${T}" y2="${H - B}" style="stroke:var(--warn)" stroke-width="2"/>` : "";
