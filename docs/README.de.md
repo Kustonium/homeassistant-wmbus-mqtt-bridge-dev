@@ -551,6 +551,12 @@ Zähler, die neben ihrem Kanal senden und die ein normaler Empfänger nie hört.
   Platinen-YAML-Generators, **Im Platinen-YAML öffnen** füllt den Generator
   damit. Eine so eingestellte Platine hört die üblichen Zähler auf 868,95 nicht
   mehr, nimm eine zweite.
+- **Zähler**: welcher Zähler ein Sender wahrscheinlich ist. Der Scanner
+  dekodiert nichts; das Add-on ordnet seine Blitze den Telegrammen zu, die deine
+  anderen Platinen in denselben Sekunden empfangen haben (braucht die
+  `/rx`-Metadaten der Platinen). Benannt ab 3 passenden Blitzen, darunter mit „?“
+  und Kandidaten. Ein Zähler, den keine andere Platine hört (weit neben seinem
+  Kanal), bleibt ohne Nummer.
 
 ### Tab Platinen-YAML (PLATINEN-YAML)
 

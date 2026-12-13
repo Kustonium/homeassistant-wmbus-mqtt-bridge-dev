@@ -144,6 +144,42 @@ class YamlTest(unittest.TestCase):
         self.assertEqual(sp.board_view(entry, now=sp.KEEP_S + 1)["peaks"], [])
 
 
+class NameTest(unittest.TestCase):
+    """Meter numbers from frames other boards received at the flash seconds
+    (made-up ids 99000001...)."""
+
+    def _peaks(self, every, n=30):
+        frames = [frame(100 + k, [(868950, -70, 1)] if k % every == 0 else ()) for k in range(n)]
+        return sp.board_view({"frames": frames}, now=100 + n, events=self.events)["peaks"]
+
+    def test_meter_matching_every_flash_is_named(self):
+        self.events = [(100 + k, "99000001", "T1") for k in range(0, 30, 5)]
+        self.events += [(100 + k, "99000002", "T1") for k in (2, 13)]       # unrelated
+        (p,) = self._peaks(5)
+        self.assertEqual(p["meter"], {"id": "99000001", "hits": 6, "flashes": 6})
+
+    def test_one_second_of_clock_difference_still_matches(self):
+        self.events = [(101 + k, "99000001", "C1") for k in range(0, 30, 5)]
+        self.assertEqual(self._peaks(5)[0]["meter"]["id"], "99000001")
+
+    def test_too_few_hits_gives_candidates_only(self):
+        self.events = [(100, "99000001", "T1"), (105, "99000003", "T1")]
+        (p,) = self._peaks(5)
+        self.assertNotIn("meter", p)
+        self.assertEqual({c["id"] for c in p["meter_candidates"]}, {"99000001", "99000003"})
+
+    def test_s1_frames_do_not_name_a_t1_transmitter(self):
+        self.events = [(100 + k, "99000004", "S1") for k in range(0, 30, 5)]
+        (p,) = self._peaks(5)
+        self.assertNotIn("meter", p)
+        self.assertNotIn("meter_candidates", p)
+
+    def test_received_at_is_preferred_over_the_add_on_time(self):
+        self.assertEqual(sp.rx_epoch({"received_at": "2026-12-13T18:00:05Z", "bridge_rx_time": 1}),
+                         1797184805)
+        self.assertEqual(sp.rx_epoch({"received_at": "", "bridge_rx_time": 42}), 42)
+
+
 class BookTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -187,6 +223,48 @@ class BookTest(unittest.TestCase):
 
     def test_spectrum_file_is_not_saved_in_the_runtime_snapshot(self):
         self.assertIn("status_esp_spectrum.json", bl.RUNTIME_LOGS)
+
+
+class PayloadTest(unittest.TestCase):
+    """api/spectrum lists every board that sends its health pulse, with its chip."""
+
+    def test_boards_from_health_pulse_and_config(self):
+        import importlib.util
+        with tempfile.TemporaryDirectory() as d:
+            os.environ["WMBUS_BASE"] = d
+            os.environ["WMBUS_RUNTIME"] = d
+            spec = importlib.util.spec_from_file_location("wmbus_webui_spectrum", BIN / "webui.py")
+            webui = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(webui)
+            Path(d, "status_esp_health.json").write_text(json.dumps({
+                "board-a": {"chip": "sx1262", "_bridge_rx_epoch": 1},
+                "board-b": {"chip": "CC1101", "_bridge_rx_epoch": 1}}), encoding="utf-8")
+            Path(d, "status_esp_spectrum.json").write_text(json.dumps({
+                "board-a": {"state": {"available": True, "state": "idle"}, "frames": []}}), encoding="utf-8")
+            out = webui.spectrum_payload()
+            by = {b["name"]: b for b in out["boards"]}
+            self.assertEqual(set(by), {"board-a", "board-b"})
+            self.assertEqual(by["board-a"]["radio"], "SX1262")
+            self.assertTrue(by["board-a"]["available"])
+            self.assertEqual(by["board-b"]["radio"], "CC1101")
+            self.assertFalse(by["board-b"]["available"])
+            self.assertEqual(out["board"], "board-a")
+
+            # Naming from the /rx history: frames of board-b (not the scanner's own).
+            import time as _t
+            now = int(_t.time())
+            frames = [dict(frame(now - 30 + k, [(868950, -70, 1)] if k % 5 == 0 else ()), _rx=now - 30 + k)
+                      for k in range(30)]
+            Path(d, "status_esp_spectrum.json").write_text(json.dumps({
+                "board-a": {"state": {"available": True, "state": "scanning"}, "frames": frames}}), encoding="utf-8")
+            hist = [{"meter_id": "99000001", "mode": "T1", "source": "board-b", "bridge_rx_time": now - 30 + k,
+                     "received_at": ""} for k in range(0, 30, 5)]
+            hist += [{"meter_id": "99000009", "mode": "T1", "source": "board-a", "bridge_rx_time": now - 30 + k,
+                      "received_at": ""} for k in range(0, 30, 5)]
+            Path(d, "esp_rf_rx_history.jsonl").write_text("\n" + "\n".join(json.dumps(h) for h in hist) + "\n",
+                                                          encoding="utf-8")
+            (p,) = webui.spectrum_payload("board-a")["scan"]["peaks"]
+            self.assertEqual(p["meter"]["id"], "99000001")
 
 
 if __name__ == "__main__":

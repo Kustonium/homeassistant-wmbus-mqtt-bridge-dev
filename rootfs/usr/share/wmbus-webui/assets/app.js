@@ -6401,6 +6401,7 @@
       const sign = p.offset_khz > 0 ? "+" : "";
       const main = `<tr data-action="sa-sel" data-i="${i}" style="cursor:pointer;${sel ? "background:var(--surface-active);" : ""}">
         <td><strong>${escapeHtml(saFmtMHz(p.f_khz))}</strong> MHz</td>
+        <td>${saMeterCell(p)}</td>
         <td>${escapeHtml(p.channel)} (${escapeHtml(saFmtMHz(p.channel_khz, 2))})</td>
         <td>${escapeHtml(`${sign}${Math.round(p.offset_khz)} kHz · ${sign}${p.ppm} ppm`)}</td>
         <td>${escapeHtml(String(p.flashes))}</td>
@@ -6423,7 +6424,7 @@
     const table = `<div class="card">
       <h3>${escapeHtml(t("sa_found", "Transmitters found"))}</h3>
       ${peaks.length ? `<div class="table-wrap"><table class="table"><thead><tr>
-        <th>${escapeHtml(t("sa_col_freq", "Frequency"))}</th><th>${escapeHtml(t("sa_col_channel", "Nearest channel"))}</th>
+        <th>${escapeHtml(t("sa_col_freq", "Frequency"))}</th><th>${escapeHtml(t("sa_col_meter", "Meter"))}</th><th>${escapeHtml(t("sa_col_channel", "Nearest channel"))}</th>
         <th>${escapeHtml(t("sa_col_offset", "Offset"))}</th><th>${escapeHtml(t("sa_col_flashes", "Seen (s)"))}</th>
         <th>${escapeHtml(t("sa_col_power", "Max"))}</th><th>${escapeHtml(t("sa_col_status", "Status"))}</th><th></th>
       </tr></thead><tbody>${rows}</tbody></table></div>${yamlPanel}`
@@ -6431,6 +6432,19 @@
       <p class="hint">${escapeHtml(t("sa_found_hint", "A transmitter = points at least 15 dB above the noise. Within ±{ok} kHz of the channel a meter is in tolerance, up to ±{edge} kHz at the receiver's limit, further out a normal board does not hear it.", {ok: x.ok_khz, edge: x.edge_khz}))}</p>
     </div>`;
     return `<div class="sa-page">${titleCard}${controls}${chart}${table}</div>`;
+  }
+
+  // Which meter a transmitter probably is: named by the backend from frames
+  // other boards received in the same seconds (spectrum.name_peak).
+  function saMeterCell(p) {
+    if (p.meter) {
+      return `<strong>${escapeHtml(p.meter.id)}</strong><div class="hint">${escapeHtml(t("sa_meter_hits", "{h} of {f} flashes", {h: p.meter.hits, f: p.meter.flashes}))}</div>`;
+    }
+    const c = asArray(p.meter_candidates);
+    if (c.length) {
+      return `<span class="hint" title="${escapeHtml(t("sa_meter_unsure", "too few matching flashes to be sure"))}">? ${escapeHtml(c.map(m => `${m.id} (${m.hits})`).join(", "))}</span>`;
+    }
+    return `<span class="hint" title="${escapeHtml(t("sa_meter_none", "no other board received a frame at these seconds"))}">—</span>`;
   }
 
   function saChartSvg(x, scan) {
@@ -6452,15 +6466,25 @@
     }
     const tickStep = (f1 - f0) > 600 ? 100 : 50;
     for (let k = Math.ceil(f0 / tickStep) * tickStep; k <= f1; k += tickStep) {
-      grid.push(`<text x="${fx(k)}" y="${H - 8}" font-size="10" text-anchor="middle" style="fill:var(--muted)">${saFmtMHz(k, 2)}</text>`);
+      // The first and last labels sit at the plot edge: anchor them inwards.
+      const anchor = fx(k) > W - R - 20 ? "end" : fx(k) < L + 20 ? "start" : "middle";
+      grid.push(`<text x="${fx(k)}" y="${H - 8}" font-size="10" text-anchor="${anchor}" style="fill:var(--muted)">${saFmtMHz(k, 2)}</text>`);
     }
+    // Meter numbers above their transmitters (sure ones only, "?" for a guess).
+    const labels = asArray(scan.peaks).map(p => {
+      const id = p.meter ? p.meter.id : (asArray(p.meter_candidates)[0] || {}).id;
+      if (!id) return "";
+      const xx = Math.min(W - R - 2, Math.max(L + 2, fx(p.f_khz)));
+      const anchor = xx > W - R - 40 ? "end" : xx < L + 40 ? "start" : "middle";
+      return `<text x="${xx}" y="${Math.max(T + 22, fy(p.max_dbm) - 6)}" font-size="11" text-anchor="${anchor}" style="fill:var(--text)">${escapeHtml(p.meter ? id : `? ${id}`)}</text>`;
+    }).join("");
     const sel = asArray(scan.peaks)[state.saSel];
     const selMark = sel ? `<line x1="${fx(sel.f_khz)}" x2="${fx(sel.f_khz)}" y1="${T}" y2="${H - B}" style="stroke:var(--warn)" stroke-width="2"/>` : "";
     return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;margin-top:6px;" role="img" aria-label="${escapeHtml(t("sa_spectrum", "Spectrum"))}">
       ${grid.join("")}${bands}
       <text x="4" y="${T + 10}" font-size="10" style="fill:var(--muted)">dBm</text>
       <polyline points="${line(scan.avg)}" fill="none" style="stroke:var(--muted)" stroke-width="1.2"/>
-      <polyline points="${line(scan.max)}" fill="none" style="stroke:var(--accent)" stroke-width="1.6"/>${selMark}
+      <polyline points="${line(scan.max)}" fill="none" style="stroke:var(--accent)" stroke-width="1.6"/>${selMark}${labels}
     </svg>`;
   }
 
