@@ -6443,24 +6443,24 @@
     const fy = (dbm) => T + (H - T - B) * (hi - dbm) / Math.max(1, hi - lo);
     const line = (arr) => asArray(arr).map((v, i) => `${fx(f0 + step * i).toFixed(1)},${fy(v).toFixed(1)}`).join(" ");
     const bands = asArray(x.channels).filter(c => c.khz + x.edge_khz >= f0 && c.khz - x.edge_khz <= f1).map(c => `
-      <rect x="${fx(Math.max(f0, c.khz - x.ok_khz))}" y="${T}" width="${Math.max(0, fx(Math.min(f1, c.khz + x.ok_khz)) - fx(Math.max(f0, c.khz - x.ok_khz)))}" height="${H - T - B}" fill="var(--good)" opacity="0.12"/>
-      <line x1="${fx(c.khz)}" x2="${fx(c.khz)}" y1="${T}" y2="${H - B}" stroke="var(--good)" stroke-dasharray="3 3"/>
-      <text x="${fx(c.khz) + 3}" y="${T + 11}" font-size="11" fill="var(--good)">${escapeHtml(c.name)}</text>`).join("");
+      <rect x="${fx(Math.max(f0, c.khz - x.ok_khz))}" y="${T}" width="${Math.max(0, fx(Math.min(f1, c.khz + x.ok_khz)) - fx(Math.max(f0, c.khz - x.ok_khz)))}" height="${H - T - B}" style="fill:var(--good)" opacity="0.12"/>
+      <line x1="${fx(c.khz)}" x2="${fx(c.khz)}" y1="${T}" y2="${H - B}" style="stroke:var(--good)" stroke-dasharray="3 3"/>
+      <text x="${fx(c.khz) + 3}" y="${T + 11}" font-size="11" style="fill:var(--good)">${escapeHtml(c.name)}</text>`).join("");
     const grid = [];
     for (let d = Math.ceil(lo / 10) * 10; d <= hi; d += 10) {
-      grid.push(`<line x1="${L}" x2="${W - R}" y1="${fy(d)}" y2="${fy(d)}" stroke="var(--line)" stroke-width="0.5"/><text x="${L - 4}" y="${fy(d) + 4}" font-size="10" text-anchor="end" fill="var(--muted)">${d}</text>`);
+      grid.push(`<line x1="${L}" x2="${W - R}" y1="${fy(d)}" y2="${fy(d)}" style="stroke:var(--line)" stroke-width="0.5"/><text x="${L - 4}" y="${fy(d) + 4}" font-size="10" text-anchor="end" style="fill:var(--muted)">${d}</text>`);
     }
     const tickStep = (f1 - f0) > 600 ? 100 : 50;
     for (let k = Math.ceil(f0 / tickStep) * tickStep; k <= f1; k += tickStep) {
-      grid.push(`<text x="${fx(k)}" y="${H - 8}" font-size="10" text-anchor="middle" fill="var(--muted)">${saFmtMHz(k, 2)}</text>`);
+      grid.push(`<text x="${fx(k)}" y="${H - 8}" font-size="10" text-anchor="middle" style="fill:var(--muted)">${saFmtMHz(k, 2)}</text>`);
     }
     const sel = asArray(scan.peaks)[state.saSel];
-    const selMark = sel ? `<line x1="${fx(sel.f_khz)}" x2="${fx(sel.f_khz)}" y1="${T}" y2="${H - B}" stroke="var(--warn)" stroke-width="2"/>` : "";
+    const selMark = sel ? `<line x1="${fx(sel.f_khz)}" x2="${fx(sel.f_khz)}" y1="${T}" y2="${H - B}" style="stroke:var(--warn)" stroke-width="2"/>` : "";
     return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;margin-top:6px;" role="img" aria-label="${escapeHtml(t("sa_spectrum", "Spectrum"))}">
       ${grid.join("")}${bands}
-      <text x="4" y="${T + 10}" font-size="10" fill="var(--muted)">dBm</text>
-      <polyline points="${line(scan.avg)}" fill="none" stroke="var(--muted)" stroke-width="1.2"/>
-      <polyline points="${line(scan.max)}" fill="none" stroke="var(--accent)" stroke-width="1.6"/>${selMark}
+      <text x="4" y="${T + 10}" font-size="10" style="fill:var(--muted)">dBm</text>
+      <polyline points="${line(scan.avg)}" fill="none" style="stroke:var(--muted)" stroke-width="1.2"/>
+      <polyline points="${line(scan.max)}" fill="none" style="stroke:var(--accent)" stroke-width="1.6"/>${selMark}
     </svg>`;
   }
 
