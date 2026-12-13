@@ -2744,6 +2744,7 @@ th.sortable:hover {
 .mt-foot { font-size: 12px; color: var(--text-soft); }
 .mt-dots { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-top: 8px; }
 .mt-dot { width: 10px; height: 10px; border-radius: 50%; }
+.board-dot { display: inline-block; width: 8px; height: 8px; margin-right: 4px; vertical-align: middle; }
 .mt-heard { font-size: 11px; color: var(--text-subtle); margin-left: 4px; }
 @keyframes flow-move { to { stroke-dashoffset: -24; } }
 @keyframes flow-wave { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }

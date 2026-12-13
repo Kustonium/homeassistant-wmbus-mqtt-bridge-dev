@@ -733,6 +733,10 @@
       const shown = expanded ? entries : entries.slice(0, 1);
       const moreChip = entries.length < 2 ? ""
         : `<span data-action="reception-toggle" data-id="${escapeHtml(rowId)}" title="${escapeHtml(t("reception_toggle_hint", "Show or hide the other boards"))}" style="${pill}background:var(--pill-more-bg);color:var(--text-soft);cursor:pointer;">${expanded ? "▴" : `+${entries.length - 1} ▾`}</span>`;
+      // Each board keeps the colour it has on the Panel, as a dot before its
+      // name, so the same board is recognised at a glance on every tab.
+      const colors = flowColors();
+      const dot = (v) => `<span class="mt-dot board-dot" style="background:${colors.get(v.esp) || FLOW_STATE.unknown}"></span>`;
       rxHtml = shown.map(([label, v]) => {
         if (v.countSource === "bridge_session" || v.countSource === "esp_rx") {
           const first = v.firstSeen ? new Date(v.firstSeen * 1000).toLocaleString() : "-";
@@ -745,11 +749,11 @@
             : "";
           const title = `${countLabel}: ${v.count}\n${t("first_received", "first received")}: ${first}\n${t("last_received", "last received")}: ${last}${continuity}`;
           const body = bandSegs(v) || `${boardListen(v)} · ${fmtTel(v.count)}${boardRssi(v)}`;
-          return `<span title="${escapeHtml(title)}" style="${pill}background:var(--pill-rssi-bg);color:var(--pill-rssi-text);cursor:help;">📶 ${escapeHtml(label)}${body}</span>`;
+          return `<span title="${escapeHtml(title)}" style="${pill}background:var(--pill-rssi-bg);color:var(--pill-rssi-text);cursor:help;">${dot(v)}${escapeHtml(label)}${body}</span>`;
         }
         const pctBody = bandSegs(v) ? ` ${v.pct}%${bandSegs(v)}`
           : `${boardListen(v)} ${v.pct}%${v.count > 0 ? ` · ${fmtTel(v.count)}` : ""}${boardRssi(v)}`;
-        return `<span title="${escapeHtml(t("reception_pct_per_esp", "reception % on this ESP"))}: ${escapeHtml(label)}" style="${pill}${rxPctStyle(v.pct)}">📶 ${escapeHtml(label)}${pctBody}</span>`;
+        return `<span title="${escapeHtml(t("reception_pct_per_esp", "reception % on this ESP"))}: ${escapeHtml(label)}" style="${pill}${rxPctStyle(v.pct)}">${dot(v)}${escapeHtml(label)}${pctBody}</span>`;
       }).join("") + moreChip;
     } else if (bestPct >= 0) {
       rxHtml = `<span title="${escapeHtml(t("reception_pct_title", "reception % over the diagnostic window"))}" style="${pill}${rxPctStyle(bestPct)}">📶 ${bestPct}%</span>`;
