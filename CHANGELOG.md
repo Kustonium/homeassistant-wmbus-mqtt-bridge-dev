@@ -1,3 +1,12 @@
+## 1.6.35-dev.567
+
+### Added
+- spectrum analyzer tab (3b46ccb)
+- frequency and long frames fields in the board YAML generator (000a55a)
+
+### Fixed
+- spectrum chart colours in style, not in SVG paint attributes (a141143)
+
 ## 1.6.35-dev.566
 
 ### Added
