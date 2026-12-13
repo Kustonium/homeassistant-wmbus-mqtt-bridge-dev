@@ -6470,14 +6470,25 @@
       const anchor = fx(k) > W - R - 20 ? "end" : fx(k) < L + 20 ? "start" : "middle";
       grid.push(`<text x="${fx(k)}" y="${H - 8}" font-size="10" text-anchor="${anchor}" style="fill:var(--muted)">${saFmtMHz(k, 2)}</text>`);
     }
-    // Meter numbers above their transmitters (sure ones only, "?" for a guess).
-    const labels = asArray(scan.peaks).map(p => {
-      const id = p.meter ? p.meter.id : (asArray(p.meter_candidates)[0] || {}).id;
-      if (!id) return "";
-      const xx = Math.min(W - R - 2, Math.max(L + 2, fx(p.f_khz)));
-      const anchor = xx > W - R - 40 ? "end" : xx < L + 40 ? "start" : "middle";
-      return `<text x="${xx}" y="${Math.max(T + 22, fy(p.max_dbm) - 6)}" font-size="11" text-anchor="${anchor}" style="fill:var(--text)">${escapeHtml(p.meter ? id : `? ${id}`)}</text>`;
-    }).join("");
+    // Meter numbers of named transmitters only ("?" guesses stay in the table).
+    // Close transmitters would print over each other, so each label takes the
+    // first lane at the top that is free at its x, with a thin line down to
+    // its transmitter.
+    const lanes = [];
+    const labels = asArray(scan.peaks).filter(p => p.meter && p.meter.id)
+      .sort((a, b) => a.f_khz - b.f_khz).map(p => {
+        const id = String(p.meter.id);
+        const px = fx(p.f_khz);
+        const w = id.length * 7 + 4;
+        const x0 = Math.min(W - R - w, Math.max(L, px - w / 2));
+        let lane = lanes.findIndex(end => end + 6 <= x0);
+        if (lane < 0) { lane = lanes.length; lanes.push(0); }
+        lanes[lane] = x0 + w;
+        const y = T + 11 + lane * 13;
+        const top = Math.max(y + 3, fy(p.max_dbm) - 3);
+        return `<line x1="${px}" x2="${px}" y1="${y + 3}" y2="${top}" style="stroke:var(--muted)" stroke-width="0.6" stroke-dasharray="2 2"/>`
+          + `<text x="${x0 + w / 2}" y="${y}" font-size="11" text-anchor="middle" style="fill:var(--text);stroke:var(--surface-deep);stroke-width:3px;paint-order:stroke">${escapeHtml(id)}</text>`;
+      }).join("");
     const sel = asArray(scan.peaks)[state.saSel];
     const selMark = sel ? `<line x1="${fx(sel.f_khz)}" x2="${fx(sel.f_khz)}" y1="${T}" y2="${H - B}" style="stroke:var(--warn)" stroke-width="2"/>` : "";
     return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;margin-top:6px;" role="img" aria-label="${escapeHtml(t("sa_spectrum", "Spectrum"))}">
