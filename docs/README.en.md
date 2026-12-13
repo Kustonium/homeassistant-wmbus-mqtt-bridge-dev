@@ -149,6 +149,7 @@ Available in **5 languages** (EN/PL/DE/CS/SK) — switcher in the top-right corn
 | **RECEIVING / SEARCH** | Detected candidates + configured-on-air; add/remove meters and filter displayed values here. |
 | **LOGS / ESP LOGS** | Runtime events and ESP receiver diagnostics. **Export (anonymised)** in each section head downloads that log with meter numbers replaced by 99000001, 99000002, … (also inside frame hex) and keys, serial numbers, IP/MAC addresses and network names masked; read it before you share it. |
 | **RADIO** | How busy the air around your boards is against the same hour on earlier days of the same kind. |
+| **SPECTRUM ANALYZER** | Sweeps the 868 MHz band with a board that has `spectrum_scanner: true` (SX1262, LR1121): spectrum, waterfall, transmitters found and their offset from the wM-Bus channel; for a meter far off its channel, the YAML to receive it. Inactive while no board has the scanner. |
 | **BOARDS** | A tile per board with the settings it lets the add-on change (listen mode, diagnostics), four status lights and the diagnostics of each board. |
 | **BOARD YAML** | Builds the ESPHome configuration for a new receiver board from the component's own presets, or only the radio part for your own (DIY) board. |
 | **SETTINGS / ABOUT** | Active configuration, info. |
@@ -517,6 +518,31 @@ from the received frames, and the board table shows each board's
 `diagnostic_mode` with a hint for the boards where it is off. The counts are kept per board and hour for 15 days
 in `/data/radio_env_hours.json` (a few kilobytes). Display only: nothing in
 reception changes.
+
+### Spectrum analyzer tab (SPECTRUM ANALYZER)
+
+A board with an SX1262 or LR1121 radio can sweep the 868 MHz band instead of
+receiving and show which frequencies are busy. It finds meters that send off
+their channel, which a normal receiver never hears.
+
+- Turn it on in the board's YAML (`wmbus_radio: spectrum_scanner: true`) and
+  install it. Without such a board the tab stays inactive and says which of your
+  boards could do it (CC1101 and SX1276 cannot). The firmware with the scanner
+  is in preparation.
+- Pick the board, the range (whole band, T1/C1 or S1/T2) and the time (1, 5 or
+  15 minutes), then **Start scan**. While it scans, that board receives no
+  frames; the others receive as usual. When the time is up it goes back to
+  normal reception by itself.
+- The chart shows the maximum (every transmitter seen) and the average (noise)
+  with the channels 868.30 and 868.95 and the meter tolerance ±52 kHz; the
+  waterfall shows the last 5 minutes. The add-on keeps 15 minutes in memory.
+- **Transmitters found**: frequency, nearest channel, offset in kHz and ppm,
+  how many seconds it was seen, maximum level and a status: in tolerance
+  (±52 kHz), at the limit (±74 kHz, the receiver's tolerance) or off the
+  channel. For a meter off its channel, **YAML** gives the lines to add, in the
+  Board YAML generator's own syntax, and **Open in Board YAML** fills the
+  generator with them. A board set to that frequency stops hearing the usual
+  868.95 meters, so use a second board.
 
 ### Board YAML tab (BOARD YAML)
 

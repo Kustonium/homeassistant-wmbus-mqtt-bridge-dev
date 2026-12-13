@@ -186,6 +186,8 @@ STATUS_ESP_BOOT_FILE = RUNTIME / "status_esp_boot.json"
 # <node>/debug and the decoding wmbusmeters' output. Kept only when RUNTIME is
 # a RAM directory, never on the data disk.
 STATUS_ESP_LOG_FILE = RUNTIME / "status_esp_log.tsv"
+# Spectrum analyzer frames (esp_books.SpectrumBook), RAM only like the log.
+STATUS_ESP_SPECTRUM_FILE = RUNTIME / "status_esp_spectrum.json"
 WMBUSMETERS_LOG_FILE = RUNTIME / "wmbusmeters.log"
 # Per-candidate preview values written by short-lived one-shot decoders
 # using PREVIEW_BASE/etc/wmbusmeters.d/.
@@ -1185,6 +1187,7 @@ def external_driver_matches(decode: bool = True) -> dict:
 import radio_env as _re  # noqa: E402
 import board_lights as _bl  # noqa: E402
 import esp_yaml as _ey  # noqa: E402
+import spectrum as _sp  # noqa: E402
 
 BOARD_LIGHTS_FILE = Path(os.environ.get("BOARD_LIGHTS_FILE", str(BASE / "board_lights_hours.json")))
 BOARD_LIGHTS_NOW_FILE = Path(os.environ.get("BOARD_LIGHTS_NOW_FILE", str(RUNTIME / "status_board_lights_now.json")))
@@ -4944,7 +4947,6 @@ def _esp_settings() -> dict:
 def board_setting_send(board: str, key: str, value: str) -> tuple[bool, str]:
     """Publish <wmbus/board>/set/<key> through the persistent MQTT publisher
     (not retained: the board ignores a value already in effect anyway)."""
-    import socket
     board, key, value = str(board or ""), str(key or ""), str(value or "").strip().lower()
     if not _BOARD_NAME_RE.fullmatch(board):
         return False, "invalid board"
@@ -4961,17 +4963,92 @@ def board_setting_send(board: str, key: str, value: str) -> tuple[bool, str]:
         return False, "invalid setting"
     if value in (spec.get("unsupported") or []):
         return False, f"{value} is not supported on this board"
+    return _mqtt_send(f"wmbus/{board}/set/{key}", value)
+
+
+def _mqtt_send(topic: str, payload: str) -> tuple[bool, str]:
+    """One message (not retained) through the persistent MQTT publisher."""
+    import socket
     try:
         port = int((RUNTIME / "mqtt_publisher.port").read_text(encoding="utf-8").split()[0])
     except (OSError, ValueError, IndexError):
         return False, "the MQTT publisher is not running"
-    topic, payload = f"wmbus/{board}/set/{key}".encode(), value.encode()
+    t, p = topic.encode(), payload.encode()
     try:
         with socket.create_connection(("127.0.0.1", port), timeout=5) as s:
-            s.sendall(b"PUB 0 %d %s\n" % (len(payload), topic) + payload + b"\n")
+            s.sendall(b"PUB 0 %d %s\n" % (len(p), t) + p + b"\n")
     except OSError as exc:
         return False, f"could not send: {exc}"
     return True, "sent"
+
+
+# ---------------------------------------------------------------------------
+# Spectrum analyzer (#spectrum, spectrum.py): boards with spectrum_scanner.
+# ---------------------------------------------------------------------------
+def _spectrum_boards() -> dict:
+    try:
+        with open(STATUS_ESP_SPECTRUM_FILE, encoding="utf-8") as fh:
+            raw = json.load(fh)
+    except (OSError, ValueError):
+        return {}
+    return raw if isinstance(raw, dict) else {}
+
+
+def spectrum_payload(board: str = "") -> dict:
+    """Every board the add-on knows, whether its scanner is on, and the scan
+    of the chosen one (default: the first board with the scanner)."""
+    spec = _spectrum_boards()
+    config = _esp_diag_config()
+    names = sorted(set(spec) | set(config))
+    boards = []
+    for name in names:
+        st = (spec.get(name) or {}).get("state") or {}
+        boards.append({
+            "name": name,
+            "radio": (config.get(name) or {}).get("radio", ""),
+            "available": bool(st.get("available")),
+            "known": bool(st),
+            "state": str(st.get("state") or ""),
+        })
+    # Default: the board scanning now, else the one with the newest frames.
+    usable = sorted((b["name"] for b in boards if b["available"]),
+                    key=lambda n: ((spec[n].get("state") or {}).get("state") != "scanning",
+                                   -max([int(f.get("_rx") or 0) for f in spec[n].get("frames") or []] or [0]), n))
+    if board not in usable:
+        board = usable[0] if usable else ""
+    out = {"ok": True, "boards": boards, "board": board,
+           "limits": {"range_khz": list(_sp.RANGE_KHZ), "max_points": _sp.MAX_POINTS,
+                      "duration_s": list(_sp.DURATION_S)},
+           "channels": [{"khz": k, "name": n} for k, n in _sp.CHANNELS],
+           "ok_khz": _sp.OK_KHZ, "edge_khz": _sp.EDGE_KHZ}
+    if board:
+        out["scan"] = _sp.board_view(spec.get(board), time.time())
+    return out
+
+
+def spectrum_command(board: str, action: str, f_start: str = "", f_stop: str = "",
+                     step: str = "", duration: str = "") -> tuple[int, dict]:
+    board, action = str(board or ""), str(action or "").strip().lower()
+    if not _BOARD_NAME_RE.fullmatch(board):
+        return 400, {"ok": False, "message": "invalid board"}
+    st = ((_spectrum_boards().get(board) or {}).get("state")) or {}
+    if not st.get("available"):
+        return 409, {"ok": False, "message": "this board has no spectrum scanner (spectrum_scanner: true)"}
+    if action == "stop":
+        cmd = {"action": "stop"}
+    elif action == "start":
+        try:
+            a, b, c, d = int(f_start), int(f_stop), int(step), int(duration)
+        except ValueError:
+            return 400, {"ok": False, "message": "start: numbers expected"}
+        why = _sp.check_command(a, b, c, d)
+        if why:
+            return 400, {"ok": False, "message": why}
+        cmd = {"action": "start", "f_start_khz": a, "f_stop_khz": b, "step_khz": c, "duration_s": d}
+    else:
+        return 400, {"ok": False, "message": "action: start or stop"}
+    ok, msg = _mqtt_send(f"wmbus/{board}/spectrum/cmd", json.dumps(cmd, separators=(",", ":")))
+    return (200 if ok else 503), {"ok": ok, "message": msg}
 
 
 def _board_lights_of(name: str, lights_data: dict, health: object, settings: object,
@@ -5599,6 +5676,7 @@ class Handler(BaseHTTPRequestHandler):
             '/api/drivers', '/api/drivers/upload', '/api/drivers/delete', '/api/drivers/matches',
             '/api/radio-env',
             '/api/esp-setting',
+            '/api/spectrum', '/api/spectrum/cmd',
         )
         if any(path.endswith(suffix) for suffix in api_suffixes):
             return path
@@ -5753,6 +5831,12 @@ class Handler(BaseHTTPRequestHandler):
             # double-stamp status_events.tsv in the same second.
             ok, msg = remove_meter_from_options(meter_id)
             self._send_json(200 if ok else 400, {"ok": ok, "message": msg})
+            return
+        if path.endswith('/api/spectrum/cmd'):
+            g = lambda k: (params.get(k) or [''])[0]  # noqa: E731
+            code, payload = spectrum_command(g('board'), g('action'), g('f_start_khz'), g('f_stop_khz'),
+                                             g('step_khz'), g('duration_s'))
+            self._send_json(code, payload)
             return
         if path.endswith('/api/esp-setting'):
             ok, msg = board_setting_send((params.get('board') or [''])[0], (params.get('key') or [''])[0],
@@ -6127,6 +6211,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._send_json(200, _ey.catalog())
             except (OSError, ValueError) as exc:
                 self._send_json(500, {"ok": False, "message": f"generator unavailable: {exc}"})
+            return
+        if path.endswith('/api/spectrum'):
+            self._send_json(200, spectrum_payload((params.get('board') or [''])[0]))
             return
         if path.endswith('/api/radio-env'):
             band = (params.get('band') or ['all'])[0].strip().upper()

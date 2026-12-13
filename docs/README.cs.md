@@ -149,6 +149,7 @@ Dostupné v **5 jazycích** (EN/PL/DE/CS/SK) — přepínač vpravo nahoře.
 | **PŘÍJEM / HLEDÁNÍ** | Detekovaní kandidáti + nakonfigurované „v éteru"; zde přidáš/odebereš měřiče a filtruješ zobrazené hodnoty. |
 | **LOGY / ESP LOGY** | Runtime události a diagnostika ESP přijímačů. **Export (anonymizovaný)** v záhlaví každé sekce stáhne tento log s čísly měřičů nahrazenými 99000001, 99000002, … (i v hex rámců) a se zakrytými klíči, sériovými čísly, adresami IP/MAC a názvy sítí; před sdílením si ho přečti. |
 | **ÉTER** | Jak rušný je éter kolem tvých desek ve srovnání se stejnou hodinou v dřívějších dnech stejného druhu. |
+| **ANALYZÁTOR SPEKTRA** | Projíždí pásmo 868 MHz deskou se `spectrum_scanner: true` (SX1262, LR1121): spektrum, vodopád, nalezené vysílače a jejich odchylka od kanálu wM-Bus; pro měřič daleko od kanálu YAML pro jeho příjem. Neaktivní, dokud žádná deska nemá skener. |
 | **DESKY** | Dlaždice každé desky s nastaveními, která doplněk smí měnit (režim příjmu, diagnostika), čtyři stavové kontrolky a diagnostika každé desky. |
 | **YAML DESKY** | Sestaví konfiguraci ESPHome pro novou přijímací desku ze šablon komponenty, nebo jen rádiovou část pro vlastní desku (DIY). |
 | **NASTAVENÍ / O PROJEKTU** | Aktivní konfigurace, info. |
@@ -492,6 +493,28 @@ Typické hodnoty potřebují tři dřívější dny stejného typu. Podíl chybn
 vyžadují `diagnostic_mode: normal` na ESP; ukázkové konfigurace ho mají zapnutý.
 Bez něj zbytek záložky funguje a tabulka ukazuje `diagnostic_mode` každé desky. Počty se drží 15 dní v
 `/data/radio_env_hours.json` (několik KB). Jen zobrazení.
+
+### Záložka Analyzátor spektra (ANALYZÁTOR SPEKTRA)
+
+Deska s rádiem SX1262 nebo LR1121 může místo příjmu projíždět pásmo 868 MHz a
+ukázat, které frekvence jsou obsazené. Najdeš tak měřiče vysílající mimo svůj
+kanál, které běžný přijímač nikdy neslyší.
+
+- Zapni ho v YAML desky (`wmbus_radio: spectrum_scanner: true`) a nahraj. Bez
+  takové desky je záložka neaktivní a uvádí, které z tvých desek to umí (CC1101
+  a SX1276 ne). Firmware se skenerem je v přípravě.
+- Vyber desku, rozsah (celé pásmo, T1/C1 nebo S1/T2) a dobu (1, 5 nebo
+  15 minut), pak **Spustit sken**. Během skenu tato deska nepřijímá rámce;
+  ostatní přijímají normálně. Po uplynutí doby se sama vrátí k běžnému příjmu.
+- Graf ukazuje maximum (každý zachycený vysílač) a průměr (šum) s kanály 868,30
+  a 868,95 a tolerancí měřiče ±52 kHz; vodopád posledních 5 minut. Doplněk drží
+  15 minut v paměti.
+- **Nalezené vysílače**: frekvence, nejbližší kanál, odchylka v kHz a ppm, kolik
+  sekund byl viděn, maximální úroveň a stav: v toleranci (±52 kHz), na hranici
+  (±74 kHz, tolerance přijímače) nebo mimo kanál. Pro měřič mimo kanál dá
+  **YAML** řádky v syntaxi generátoru YAML desky a **Otevřít v YAML desky** jimi
+  vyplní generátor. Takto nastavená deska přestane slyšet běžné měřiče na
+  868,95, použij druhou desku.
 
 ### Záložka YAML desky (YAML DESKY)
 

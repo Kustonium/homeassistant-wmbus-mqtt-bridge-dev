@@ -206,6 +206,7 @@ _mqtt_publisher_books() {
     --arg suggestion_file "${RUNTIME:-${BASE}}/status_esp_suggestion.json" \
     --arg boot_file "${RUNTIME:-${BASE}}/status_esp_boot.json" \
     --arg esp_log_file "${WEBUI_LOG_DIR:+${WEBUI_LOG_DIR}/status_esp_log.tsv}" \
+    --arg spectrum_file "${WEBUI_LOG_DIR:+${WEBUI_LOG_DIR}/status_esp_spectrum.json}" \
     --arg config_file "${STATUS_ESP_CONFIG_FILE}" --arg diag_hist "${ESP_DIAG_HISTORY_FILE}" \
     --arg settings_file "${STATUS_ESP_SETTINGS_FILE:-}" \
     --arg broker_info "${STATUS_BROKER_INFO_FILE}" \
@@ -220,6 +221,8 @@ _mqtt_publisher_books() {
        meter_snapshot: {filter: "wmbus/+/diag/meter_snapshot", no_retained: false, file: $snapshot_file},
        # ESPHome log_topic default: <node name>/debug (esp_books.EspLogBook).
        esp_log: {filter: "+/debug", file: $esp_log_file},
+       # Spectrum analyzer (esp_books.SpectrumBook, filters fixed there): RAM only.
+       spectrum: {file: $spectrum_file},
        ha_presence: {filter: $ha_topic, no_retained: false, format: "payload",
                      presence_file: $presence_file},
        # One filter for both of the loop: wmbus/+/diag/# matches the bare

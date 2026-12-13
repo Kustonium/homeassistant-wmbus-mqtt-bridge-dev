@@ -2644,16 +2644,19 @@ th.sortable:hover {
 }
 
 /* Radio environment tab: cards one under another with the usual spacing. */
-.re-page {
+.re-page,
+.sa-page {
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
 /* Column headers here read as words ("Płytka"), not in capitals. */
-.re-page th {
+.re-page th,
+.sa-page th {
   text-transform: none;
 }
-.re-page .card {
+.re-page .card,
+.sa-page .card {
   margin: 0;
   padding: 14px 18px;
 }
@@ -2790,3 +2793,6 @@ th.sortable:hover {
 .mbus-tools { margin-top: 14px; border: 1px solid var(--border-tools); border-radius: 12px; }
 .mbus-tools > .card { margin: 0 12px 12px; }
 .mbus-page > .mbus-untested { font-size: 12px; color: var(--text-soft); }
+
+/* Spectrum analyzer legend keys */
+.sa-key { display: inline-block; width: 14px; height: 3px; margin-right: 4px; vertical-align: middle; border-radius: 2px; }

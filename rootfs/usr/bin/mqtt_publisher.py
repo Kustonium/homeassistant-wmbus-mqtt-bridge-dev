@@ -260,6 +260,14 @@ def make_books(spec):
             book = esp_books.EspLogBook(cfg["file"])
             out.append((cfg["filter"].encode(), True, book.deliver, book))
             continue
+        elif mode == "spectrum":
+            if not cfg.get("file"):
+                continue
+            import esp_books
+            book = esp_books.SpectrumBook(cfg["file"])
+            for flt in book.FILTERS:
+                out.append((flt.encode(), False, book.deliver, book))
+            continue
         elif mode == "broker_info":
             import esp_books
             book = esp_books.BrokerInfoBook(cfg["info_file"])
