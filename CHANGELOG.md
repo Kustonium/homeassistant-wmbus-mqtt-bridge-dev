@@ -1,3 +1,11 @@
+## 1.6.35-dev.570
+
+### Added
+- live waterfall and a 'now' line (4b3df25)
+
+### Fixed
+- spectrum meter labels of close transmitters no longer overlap (050bec4)
+
 ## 1.6.35-dev.569
 
 ### Added
