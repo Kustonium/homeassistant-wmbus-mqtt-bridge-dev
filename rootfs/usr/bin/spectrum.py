@@ -2,16 +2,18 @@
 """Spectrum analyzer tab (#spectrum): what a board's scanner sends, read back.
 
 A board with `spectrum_scanner: true` (SX1262, LR1121) sweeps a frequency range
-on request and publishes, once a second:
+on request and publishes, every 250 ms (once a second in the first builds):
 
-  wmbus/<board>/spectrum        {"t", "f0_khz", "step_khz", "n", "sweeps",
-                                 "max": base64, "avg": base64}
+  wmbus/<board>/spectrum        {"t", "ms", "seq", "f0_khz", "step_khz", "n",
+                                 "sweeps", "max": base64, "avg": base64}
   wmbus/<board>/spectrum/state  {"available", "state": "idle|scanning",
                                  "f_start_khz", "f_stop_khz", "step_khz",
                                  "bw_hz", "left_s", "error"}   (retained)
 
 One byte per point: round(dBm) + 160, 0 = -160 dBm or less. `max` is the
-highest level of the sweeps in that second, `avg` their mean (in mW).
+highest level of the sweeps in that frame, `avg` their mean (in mW). `t` is
+epoch seconds, `ms` the milliseconds within it, `seq` the frame number of the
+scan; a frame without `ms` is a whole second.
 
 This module only reads: it decodes the frames esp_books.SpectrumBook keeps,
 finds the transmitters in them and says how far each one is from its wM-Bus
@@ -37,6 +39,9 @@ RANGE_KHZ = (863000, 870000)
 MAX_POINTS = 201
 DURATION_S = (10, 900)
 KEEP_S = 900  # 15 minutes of frames per board, in memory only
+# Waterfall rows sent with the page; the tab adds newer ones from the live
+# file (frame_rows) and keeps this many. 300 rows = 75 s at four frames a second.
+WF_ROWS = 300
 # Naming a transmitter (meter_guess): a flash and a frame another board
 # received within MATCH_S seconds of it count as one hit; a meter is named when
 # it has at least MIN_HITS hits, matches at least half the flashes and has
@@ -99,6 +104,23 @@ def _mw(dbm: float) -> float:
     return 10 ** (dbm / 10)
 
 
+def frame_time(f: dict) -> float:
+    """When the board measured a frame, in epoch seconds (ms included)."""
+    try:
+        t = float(f.get("t") or 0)
+    except (TypeError, ValueError):
+        t = 0.0
+    if t <= 0:
+        try:
+            return float(f.get("_rx") or 0)
+        except (TypeError, ValueError):
+            return 0.0
+    try:
+        return t + float(f.get("ms") or 0) / 1000
+    except (TypeError, ValueError):
+        return t
+
+
 def same_grid(frames: list[dict]) -> list[dict]:
     """The frames of the latest scan settings (start, step, points)."""
     frames = [f for f in frames if valid_frame(f)]
@@ -122,9 +144,11 @@ def aggregate(frames: list[dict]) -> dict | None:
     hold = [max(r[i] for r in rows) for i in range(n)]
     mean = ([round(10 * math.log10(sum(_mw(a[i]) for a in avgs) / len(avgs)), 1) for i in range(n)]
             if avgs else [])
-    times = [int(f.get("t") or f.get("_rx") or 0) for f in frames]
+    times = [frame_time(f) for f in frames]
     return {"f0_khz": int(last["f0_khz"]), "step_khz": int(last["step_khz"]), "n": n,
-            "frames": len(frames), "rows": rows, "times": times, "max": hold, "avg": mean}
+            "frames": len(frames), "seconds": len({int(t) for t in times}),
+            "rows": rows, "times": times, "ids": [int(f.get("_id") or 0) for f in frames],
+            "b64": [str(f.get("max") or "") for f in frames], "max": hold, "avg": mean}
 
 
 def find_peaks(agg: dict | None) -> list[dict]:
@@ -154,8 +178,10 @@ def find_peaks(agg: dict | None) -> list[dict]:
         f = f0 + step * sum(i * wi for i, wi in zip(run, w)) / sum(w)
         ch, name = nearest_channel(f)
         off = f - ch
-        flash_t = [t for r, t in zip(agg["rows"], agg.get("times") or [0] * len(agg["rows"]))
-                   if max(r[i] for i in run) >= thr]
+        # Counted in seconds: one burst spans several 250 ms frames, and the
+        # meter naming matches whole seconds anyway.
+        flash_t = sorted({int(t) for r, t in zip(agg["rows"], agg.get("times") or [0] * len(agg["rows"]))
+                          if max(r[i] for i in run) >= thr})
         flashes = len(flash_t)
         out.append({
             "f_khz": round(f, 1),
@@ -233,7 +259,7 @@ def board_view(entry: dict | None, now: float, events: list | None = None) -> di
     """One board for the tab: its state, the last frames, peaks, YAML."""
     entry = entry if isinstance(entry, dict) else {}
     frames = [f for f in (entry.get("frames") or []) if isinstance(f, dict)
-              and now - float(f.get("t") or f.get("_rx") or 0) <= KEEP_S]
+              and now - frame_time(f) <= KEEP_S]
     agg = aggregate(frames)
     peaks = find_peaks(agg)
     for p in peaks:
@@ -247,8 +273,29 @@ def board_view(entry: dict | None, now: float, events: list | None = None) -> di
             p["yaml"] = yaml_block(p["f_khz"])
     view = {"state": entry.get("state") or {}, "peaks": peaks}
     if agg:
-        # The waterfall: the newest 300 seconds, oldest first.
-        view.update({k: agg[k] for k in ("f0_khz", "step_khz", "n", "frames", "max", "avg")})
-        view["rows"] = agg["rows"][-300:]
+        # The waterfall: the newest WF_ROWS frames, oldest first, as the board
+        # sent them (base64); the tab decodes them and appends live rows.
+        view.update({k: agg[k] for k in ("f0_khz", "step_khz", "n", "frames", "seconds", "max", "avg")})
+        view["rows"] = agg["b64"][-WF_ROWS:]
+        view["row_ids"] = agg["ids"][-WF_ROWS:]
+        view["last_id"] = agg["ids"][-1] if agg["ids"] else 0
         view["last_t"] = frames[-1].get("t") if frames else None
     return view
+
+
+def frame_rows(entry: dict | None, after_id: int) -> dict:
+    """The live poll: the board's state and its frames newer than after_id, on
+    the grid of its newest frame. grid tells the tab when the scan settings
+    changed, so it reloads the whole page instead of mixing rows."""
+    entry = entry if isinstance(entry, dict) else {}
+    frames = same_grid([f for f in (entry.get("frames") or []) if isinstance(f, dict)])
+    out: dict = {"state": entry.get("state") or {}, "rows": []}
+    if not frames:
+        return out
+    last = frames[-1]
+    out["grid"] = [int(last["f0_khz"]), int(last["step_khz"]), int(last["n"])]
+    out["last_id"] = int(last.get("_id") or 0)
+    out["rows"] = [{"id": int(f.get("_id") or 0), "t": round(frame_time(f), 3), "max": f.get("max"),
+                    "sweeps": f.get("sweeps")}
+                   for f in frames if int(f.get("_id") or 0) > after_id]
+    return out

@@ -199,7 +199,7 @@ class BookTest(unittest.TestCase):
     def test_state_and_frames_per_board(self):
         book = esp_books.SpectrumBook(self.path)
         book.deliver(b"wmbus/tbeam/spectrum/state", b'{"available":true,"state":"idle"}', True)
-        self.clock[0] += 1
+        self.clock[0] += book.FULL_EVERY_S
         book.deliver(b"wmbus/tbeam/spectrum", json.dumps(frame(1000)).encode())
         book.deliver(b"wmbus/tbeam/spectrum/cmd", b'{"action":"stop"}')   # our own command: ignored
         book.deliver(b"wmbus/tbeam/rx", b"{}")
@@ -223,6 +223,52 @@ class BookTest(unittest.TestCase):
 
     def test_spectrum_file_is_not_saved_in_the_runtime_snapshot(self):
         self.assertIn("status_esp_spectrum.json", bl.RUNTIME_LOGS)
+        self.assertIn(os.path.basename(esp_books.live_path(self.path)), bl.RUNTIME_LOGS)
+
+    def test_frames_get_rising_ids_and_the_live_file_the_newest(self):
+        book = esp_books.SpectrumBook(self.path)
+        for k in range(40):  # ten seconds of 250 ms frames
+            self.clock[0] = 1000.0 + k * 0.25
+            book.deliver(b"wmbus/b/spectrum", json.dumps(dict(frame(1000 + k // 4), ms=250 * (k % 4), seq=k)).encode())
+        book.deliver(b"wmbus/b/spectrum/state", b'{"available":true,"state":"scanning"}', True)
+        full = self._read()["b"]["frames"]
+        self.assertEqual([f["_id"] for f in full], list(range(1, 41)))
+        with open(esp_books.live_path(self.path), encoding="utf-8") as fh:
+            live = json.load(fh)["b"]
+        self.assertEqual([f["_id"] for f in live["frames"]], list(range(41 - book.LIVE_FRAMES, 41)))
+        self.assertEqual(live["state"]["state"], "scanning")
+        rows = sp.frame_rows(live, 38)
+        self.assertEqual([r["id"] for r in rows["rows"]], [39, 40])
+        self.assertEqual(rows["grid"], [F0, STEP, N])
+        self.assertAlmostEqual(rows["rows"][-1]["t"], 1009.75)
+
+
+class QuarterSecondTest(unittest.TestCase):
+    """Firmware with 250 ms frames: four rows a second, flashes still in seconds."""
+
+    def _frames(self):
+        out = []
+        for k in range(40):
+            sig = [(868950, -70, 1)] if k in (8, 9, 10, 21) else ()   # seconds 1002, 1005
+            out.append(dict(frame(1000 + k // 4, sig), ms=250 * (k % 4), seq=k, _id=k + 1))
+        return out
+
+    def test_frame_time_has_the_milliseconds(self):
+        self.assertEqual(sp.frame_time({"t": 1000, "ms": 750}), 1000.75)
+        self.assertEqual(sp.frame_time({"t": 1000}), 1000.0)            # first firmware: whole seconds
+        self.assertEqual(sp.frame_time({"t": 0, "_rx": 5.5}), 5.5)      # clock not set yet
+
+    def test_one_burst_over_three_frames_is_one_flash(self):
+        (p,) = sp.find_peaks(sp.aggregate(self._frames()))
+        self.assertEqual(p["flashes"], 2)
+
+    def test_waterfall_rows_are_base64_with_ids(self):
+        view = sp.board_view({"frames": self._frames()}, now=1010)
+        self.assertEqual(len(view["rows"]), 40)
+        self.assertEqual(sp.decode(view["rows"][0])[0], -118)
+        self.assertEqual(view["row_ids"][-1], 40)
+        self.assertEqual(view["last_id"], 40)
+        self.assertEqual((view["frames"], view["seconds"]), (40, 10))
 
 
 class PayloadTest(unittest.TestCase):
