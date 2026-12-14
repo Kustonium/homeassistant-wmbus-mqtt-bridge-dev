@@ -6295,6 +6295,7 @@
       const response = await fetch(`api/spectrum${q}`, {cache: "no-store"});
       state.sa = response.ok ? await response.json() : {error: true};
       if (state.sa && state.sa.board) state.saBoard = state.sa.board;
+      saWfSync();
     } catch (_) {
       state.sa = {error: true};
     } finally {
@@ -6313,6 +6314,109 @@
 
   function saFmtMHz(khz, digits = 3) {
     return (Number(khz) / 1000).toFixed(digits);
+  }
+
+  // Waterfall buffer, kept in the browser between polls: the page load gives
+  // the newest rows (spectrum.WF_ROWS), the live poll every SA_LIVE_MS adds the
+  // frames that came since (four a second from current firmware), so the
+  // waterfall scrolls and the "now" line moves without reloading 15 minutes of
+  // data. Rows are dBm per point, oldest first; ids are the add-on's frame ids.
+  const SA_WF_ROWS = 300;
+  const SA_LIVE_MS = 400;
+  const SA_FULL_MS = 5000;
+
+  function saDecode(b64) {
+    try {
+      const bin = atob(String(b64 || ""));
+      const out = new Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i) - 160;
+      return out;
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function saWfSync() {
+    const x = state.sa || {};
+    const scan = x.scan || {};
+    if (!scan.n) {
+      state.saWf = null;
+      return;
+    }
+    const key = `${x.board}/${scan.f0_khz}/${scan.step_khz}/${scan.n}`;
+    const ids = asArray(scan.row_ids);
+    const rows = asArray(scan.rows);
+    let wf = state.saWf;
+    // New board, new settings, or the add-on restarted (ids start again).
+    if (!wf || wf.key !== key || (scan.last_id || 0) < wf.lastId) {
+      wf = state.saWf = {key, n: scan.n, rows: [], ids: [], lastId: 0, floor: -120};
+    }
+    rows.forEach((b64, i) => {
+      const id = ids[i] || 0;
+      if (id > wf.lastId) {
+        const r = saDecode(b64);
+        if (r.length === scan.n) { wf.rows.push(r); wf.ids.push(id); wf.lastId = id; }
+      }
+    });
+    saWfTrim(wf);
+    // Colour scale: the noise floor (median of what is on screen).
+    const all = wf.rows.flat().sort((a, b) => a - b);
+    if (all.length) wf.floor = all[Math.floor(all.length / 2)];
+  }
+
+  function saWfTrim(wf) {
+    if (wf.rows.length > SA_WF_ROWS) {
+      wf.rows.splice(0, wf.rows.length - SA_WF_ROWS);
+      wf.ids.splice(0, wf.ids.length - SA_WF_ROWS);
+    }
+  }
+
+  // The "now" line: per point the highest level of the last second of rows.
+  function saLiveLevels() {
+    const wf = state.saWf;
+    if (!wf || !wf.rows.length) return [];
+    const last = wf.rows.slice(-4);
+    return last[0].map((_, i) => Math.max(...last.map(r => r[i])));
+  }
+
+  async function saLiveTick() {
+    const x = state.sa;
+    const wf = state.saWf;
+    if (!x || !x.board || !wf || state.saLiveBusy) return;
+    const st = ((x.scan || {}).state) || {};
+    if (st.state !== "scanning") return;
+    state.saLiveBusy = true;
+    try {
+      const q = `?board=${encodeURIComponent(x.board)}&after=${wf.lastId}`;
+      const response = await fetch(`api/spectrum/live${q}`, {cache: "no-store"});
+      if (!response.ok) return;
+      const live = await response.json();
+      if (state.saWf !== wf || state.route !== "spectrum") return;
+      const grid = asArray(live.grid);
+      const liveState = (live.state || {}).state;
+      // Other settings, or the scan ended: the page reloads in full.
+      if ((grid.length && `${x.board}/${grid.join("/")}` !== wf.key) || (liveState && liveState !== "scanning")) {
+        loadSpectrum(true);
+        return;
+      }
+      let added = 0;
+      asArray(live.rows).forEach(row => {
+        if ((row.id || 0) <= wf.lastId) return;
+        const r = saDecode(row.max);
+        if (r.length !== wf.n) return;
+        wf.rows.push(r); wf.ids.push(row.id); wf.lastId = row.id; added++;
+      });
+      if (live.state && x.scan) x.scan.state = live.state;
+      if (added) {
+        saWfTrim(wf);
+        saDrawWaterfall();
+        saDrawLive();
+      }
+    } catch (_) {
+      // next tick tries again
+    } finally {
+      state.saLiveBusy = false;
+    }
   }
 
   function spectrumPage() {
@@ -6378,14 +6482,15 @@
     const chart = `<div class="card">
       <h3>${escapeHtml(t("sa_spectrum", "Spectrum"))}</h3>
       <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:12px;" class="hint">
+        <span><span class="sa-key" style="background:var(--warn)"></span> ${escapeHtml(t("sa_live", "now (last second)"))}</span>
         <span><span class="sa-key" style="background:var(--accent)"></span> ${escapeHtml(t("sa_max", "maximum (any transmitter seen)"))}</span>
         <span><span class="sa-key" style="background:var(--muted)"></span> ${escapeHtml(t("sa_avg", "average (noise)"))}</span>
         <span><span class="sa-key" style="background:var(--good);opacity:.25"></span> ${escapeHtml(t("sa_channel_band", "channel ±{k} kHz (meter tolerance)", {k: x.ok_khz}))}</span>
-        <span>${escapeHtml(t("sa_frames", "{n} s of data", {n: scan.frames}))}</span>
+        <span>${escapeHtml(t("sa_frames", "{n} s of data", {n: scan.seconds ?? scan.frames}))}</span>
       </div>
       ${saChartSvg(x, scan)}
       <h3 style="margin-top:14px;">${escapeHtml(t("sa_waterfall", "Waterfall (newest on top)"))}</h3>
-      <canvas id="sa-wf" width="${scan.n}" height="${Math.max(1, asArray(scan.rows).length)}" style="width:100%;height:220px;image-rendering:pixelated;border-radius:4px;background:var(--surface-deep);"></canvas>
+      <canvas id="sa-wf" width="${scan.n}" height="${SA_WF_ROWS}" style="width:100%;height:${SA_WF_ROWS}px;image-rendering:pixelated;border-radius:4px;background:var(--surface-deep);"></canvas>
     </div>`;
     const peaks = asArray(scan.peaks);
     const statusPill = (s) => ({ok: ["ok", t("sa_st_ok", "in tolerance")], edge: ["warn", t("sa_st_edge", "at the limit")],
@@ -6454,8 +6559,10 @@
     const lo = Math.floor(Math.min(...vals) / 10) * 10 - 5;
     const hi = Math.ceil(Math.max(...vals) / 10) * 10 + 5;
     const fx = (khz) => L + (W - L - R) * (khz - f0) / Math.max(1, f1 - f0);
-    const fy = (dbm) => T + (H - T - B) * (hi - dbm) / Math.max(1, hi - lo);
+    // Clamped: a live row newer than the page may rise above the max-hold.
+    const fy = (dbm) => Math.max(T, Math.min(H - B, T + (H - T - B) * (hi - dbm) / Math.max(1, hi - lo)));
     const line = (arr) => asArray(arr).map((v, i) => `${fx(f0 + step * i).toFixed(1)},${fy(v).toFixed(1)}`).join(" ");
+    state.saLine = line;
     const bands = asArray(x.channels).filter(c => c.khz + x.edge_khz >= f0 && c.khz - x.edge_khz <= f1).map(c => `
       <rect x="${fx(Math.max(f0, c.khz - x.ok_khz))}" y="${T}" width="${Math.max(0, fx(Math.min(f1, c.khz + x.ok_khz)) - fx(Math.max(f0, c.khz - x.ok_khz)))}" height="${H - T - B}" style="fill:var(--good)" opacity="0.12"/>
       <line x1="${fx(c.khz)}" x2="${fx(c.khz)}" y1="${T}" y2="${H - B}" style="stroke:var(--good)" stroke-dasharray="3 3"/>
@@ -6495,36 +6602,44 @@
       ${grid.join("")}${bands}
       <text x="4" y="${T + 10}" font-size="10" style="fill:var(--muted)">dBm</text>
       <polyline points="${line(scan.avg)}" fill="none" style="stroke:var(--muted)" stroke-width="1.2"/>
-      <polyline points="${line(scan.max)}" fill="none" style="stroke:var(--accent)" stroke-width="1.6"/>${selMark}${labels}
+      <polyline points="${line(scan.max)}" fill="none" style="stroke:var(--accent)" stroke-width="1.2" opacity="0.6"/>
+      <polyline id="sa-live" points="${line(saLiveLevels())}" fill="none" style="stroke:var(--warn)" stroke-width="1.8" stroke-linejoin="round"/>${selMark}${labels}
     </svg>`;
   }
 
-  // Waterfall: one row per second, newest on top; colour from the noise
-  // (dark) to noise + 40 dB (bright).
+  // Waterfall: one row per frame (250 ms from current firmware), newest on
+  // top; colour from the noise (dark) to noise + 40 dB (bright). Drawn whole
+  // from state.saWf each time: 300 x 201 points is cheap, and the canvas keeps
+  // its size, so the page re-render does not clear it.
   function saDrawWaterfall() {
     const c = document.getElementById("sa-wf");
-    const scan = (state.sa || {}).scan || {};
-    const rows = asArray(scan.rows);
-    if (!c || !rows.length || !scan.n) return;
+    const wf = state.saWf;
+    if (!c || !wf || !wf.rows.length || c.width !== wf.n) return;
     const ctx = c.getContext("2d");
-    const img = ctx.createImageData(scan.n, rows.length);
-    const all = rows.flat().slice().sort((a, b) => a - b);
-    const floor = all[Math.floor(all.length / 2)];
+    const img = ctx.createImageData(wf.n, c.height);
+    const floor = wf.floor;
+    const stops = [[8, 10, 40], [0, 160, 200], [250, 220, 40], [235, 60, 50]];
     const ramp = (v) => {
       const f = Math.max(0, Math.min(1, (v - floor) / 40));
       // dark blue -> cyan -> yellow -> red
-      const stops = [[8, 10, 40], [0, 160, 200], [250, 220, 40], [235, 60, 50]];
       const p = f * (stops.length - 1), i = Math.min(stops.length - 2, Math.floor(p)), k = p - i;
       return stops[i].map((a, j) => Math.round(a + (stops[i + 1][j] - a) * k));
     };
-    rows.slice().reverse().forEach((row, y) => {
-      row.forEach((v, xx) => {
-        const [r, g, b] = ramp(v);
-        const o = (y * scan.n + xx) * 4;
+    const rows = wf.rows;
+    for (let y = 0; y < Math.min(c.height, rows.length); y++) {
+      const row = rows[rows.length - 1 - y];
+      for (let xx = 0; xx < wf.n; xx++) {
+        const [r, g, b] = ramp(row[xx]);
+        const o = (y * wf.n + xx) * 4;
         img.data[o] = r; img.data[o + 1] = g; img.data[o + 2] = b; img.data[o + 3] = 255;
-      });
-    });
+      }
+    }
     ctx.putImageData(img, 0, 0);
+  }
+
+  function saDrawLive() {
+    const el = document.getElementById("sa-live");
+    if (el && state.saLine) el.setAttribute("points", state.saLine(saLiveLevels()));
   }
 
   function renderRoute() {
@@ -7842,10 +7957,15 @@
     render();
   });
 
-  // While the spectrum tab is open: every 2 s (the board sends once a second).
+  // While the spectrum tab is open: the new rows every SA_LIVE_MS during a
+  // scan (saLiveTick), the whole page (peaks, max-hold, table) every SA_FULL_MS.
   window.setInterval(() => {
-    if (!document.hidden && state.route === "spectrum" && state.sa && !state.saLoading && !state.saBusy) loadSpectrum(true);
-  }, 2000);
+    if (document.hidden || state.route !== "spectrum" || !state.sa || state.saLoading || state.saBusy) return;
+    // A scan just started and nothing came yet: look every second.
+    const waiting = ((state.sa.scan || {}).state || {}).state === "scanning" && !state.saWf;
+    if (Date.now() - (state.saAt || 0) >= (waiting ? 1000 : SA_FULL_MS)) loadSpectrum(true);
+    else saLiveTick();
+  }, SA_LIVE_MS);
 
   // While the Drivers tab is open: its list and the instance state every 30 s
   // (the instance starts a few seconds after a reload). The trial decodes are

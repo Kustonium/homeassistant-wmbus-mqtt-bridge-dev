@@ -62,6 +62,7 @@
 - Spectrum analyzer: a **Meter** column and the number above the transmitter on the chart. The scanner decodes nothing; the add-on matches its flashes with the frames the other boards received in the same seconds (from their `/rx` metadata) and names a meter after at least 3 matching flashes, below that it shows "?" and the candidates. A meter no other board hears stays unnamed.
 
 ### Changed
+- Spectrum analyzer runs live: during a scan the tab fetches only the new rows every 0.4 s (the full page every 5 s instead of everything every 2 s), the waterfall scrolls row by row and a new **now** line shows the last second over the maximum. With scanner firmware that sends a frame every 250 ms the waterfall has four rows a second (75 s on screen); the first scanner builds with one frame a second still work. "Seen (s)" stays in seconds, so one burst over several frames counts once.
 - Received / Search: each board in the reception column now has the same colour dot as on the Panel, so a board is recognised at a glance on both tabs.
 - Board colours: the mint shade is replaced with silver (black in the light theme). Next to the blue and teal boards it looked like the same colour, so two boards could not be told apart on the Panel and in the reception column.
 

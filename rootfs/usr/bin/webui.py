@@ -188,6 +188,7 @@ STATUS_ESP_BOOT_FILE = RUNTIME / "status_esp_boot.json"
 STATUS_ESP_LOG_FILE = RUNTIME / "status_esp_log.tsv"
 # Spectrum analyzer frames (esp_books.SpectrumBook), RAM only like the log.
 STATUS_ESP_SPECTRUM_FILE = RUNTIME / "status_esp_spectrum.json"
+STATUS_ESP_SPECTRUM_LIVE_FILE = RUNTIME / "status_esp_spectrum_live.json"  # esp_books.live_path
 WMBUSMETERS_LOG_FILE = RUNTIME / "wmbusmeters.log"
 # Per-candidate preview values written by short-lived one-shot decoders
 # using PREVIEW_BASE/etc/wmbusmeters.d/.
@@ -4985,9 +4986,9 @@ def _mqtt_send(topic: str, payload: str) -> tuple[bool, str]:
 # ---------------------------------------------------------------------------
 # Spectrum analyzer (#spectrum, spectrum.py): boards with spectrum_scanner.
 # ---------------------------------------------------------------------------
-def _spectrum_boards() -> dict:
+def _spectrum_boards(path=STATUS_ESP_SPECTRUM_FILE) -> dict:
     try:
-        with open(STATUS_ESP_SPECTRUM_FILE, encoding="utf-8") as fh:
+        with open(path, encoding="utf-8") as fh:
             raw = json.load(fh)
     except (OSError, ValueError):
         return {}
@@ -5029,6 +5030,16 @@ def spectrum_payload(board: str = "") -> dict:
     if board:
         now = time.time()
         out["scan"] = _sp.board_view(spec.get(board), now, _spectrum_rx_events(board, now))
+    return out
+
+
+def spectrum_live(board: str, after: str = "") -> dict:
+    """The tab's fast poll: state and frames newer than `after` (frame _id),
+    from the small file the book rewrites five times a second."""
+    live = _spectrum_boards(STATUS_ESP_SPECTRUM_LIVE_FILE)
+    out = _sp.frame_rows(live.get(board), safe_int(after))
+    out["ok"] = True
+    out["board"] = board
     return out
 
 
@@ -5707,7 +5718,7 @@ class Handler(BaseHTTPRequestHandler):
             '/api/drivers', '/api/drivers/upload', '/api/drivers/delete', '/api/drivers/matches',
             '/api/radio-env',
             '/api/esp-setting',
-            '/api/spectrum', '/api/spectrum/cmd',
+            '/api/spectrum', '/api/spectrum/cmd', '/api/spectrum/live',
         )
         if any(path.endswith(suffix) for suffix in api_suffixes):
             return path
@@ -6245,6 +6256,10 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path.endswith('/api/spectrum'):
             self._send_json(200, spectrum_payload((params.get('board') or [''])[0]))
+            return
+        if path.endswith('/api/spectrum/live'):
+            self._send_json(200, spectrum_live((params.get('board') or [''])[0],
+                                               (params.get('after') or [''])[0]))
             return
         if path.endswith('/api/radio-env'):
             band = (params.get('band') or ['all'])[0].strip().upper()
