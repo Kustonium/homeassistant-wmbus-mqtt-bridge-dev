@@ -5026,7 +5026,7 @@ def spectrum_payload(board: str = "") -> dict:
            "limits": {"range_khz": list(_sp.RANGE_KHZ), "max_points": _sp.MAX_POINTS,
                       "duration_s": list(_sp.DURATION_S)},
            "channels": [{"khz": k, "name": n} for k, n in _sp.CHANNELS],
-           "ok_khz": _sp.OK_KHZ, "edge_khz": _sp.EDGE_KHZ}
+           "ok_khz": _sp.OK_KHZ, "edge_khz": _sp.EDGE_KHZ, "min_flashes": _sp.MIN_FLASHES}
     if board:
         now = time.time()
         out["scan"] = _sp.board_view(spec.get(board), now, _spectrum_rx_events(board, now))

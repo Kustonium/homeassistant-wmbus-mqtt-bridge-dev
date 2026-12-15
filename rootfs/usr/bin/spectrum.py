@@ -34,6 +34,15 @@ OK_KHZ = 52
 EDGE_KHZ = 74
 # A transmitter = points that rise this far above the noise floor.
 PEAK_DB = 15
+# A sweep passes a frame of a few ms at one spot, so one burst is 1-3 points
+# somewhere on the meter's signal: no verdict and no YAML below this many
+# seconds with a burst.
+MIN_FLASHES = 3
+# T1, C1 and S1 are sent as two tones, nominally 50 kHz below and above the
+# carrier. Two runs of points this far apart, with the middle this close to a
+# channel, are the two tones of one meter there.
+TONES_KHZ = (90, 110)
+TONES_MID_KHZ = 30
 # What the board accepts (KONTRAKT, firmware side).
 RANGE_KHZ = (863000, 870000)
 MAX_POINTS = 201
@@ -151,12 +160,49 @@ def aggregate(frames: list[dict]) -> dict | None:
             "b64": [str(f.get("max") or "") for f in frames], "max": hold, "avg": mean}
 
 
+def _tone_middle(a: list[int], b: list[int], f0: int, step: int) -> float | None:
+    """The carrier (kHz) if runs a and b hold the two tones of one meter on a
+    wM-Bus channel: the middle nearest to the channel, or None."""
+    mids = [f0 + step * (i + j) / 2 for i in a for j in b
+            if TONES_KHZ[0] <= abs(j - i) * step <= TONES_KHZ[1]]
+    mids = [m for m in mids if abs(m - nearest_channel(m)[0]) <= TONES_MID_KHZ]
+    return min(mids, key=lambda m: abs(m - nearest_channel(m)[0])) if mids else None
+
+
+def _join_tones(runs: list[list[int]], hold: list[int], f0: int, step: int) -> list[tuple[list[int], float]]:
+    """(points, frequency) per transmitter. A run whose own frequency is out of
+    tolerance joins the run holding its other tone; the rest stay as they are."""
+    def centre(run):
+        w = [_mw(hold[i]) for i in run]
+        return f0 + step * sum(i * wi for i, wi in zip(run, w)) / sum(w)
+
+    out = [(run, centre(run)) for run in runs]
+    k = 0
+    while k + 1 < len(out):
+        (a, fa), (b, fb) = out[k], out[k + 1]
+        mid = None
+        if any(status(f - nearest_channel(f)[0]) != "ok" for f in (fa, fb)):
+            mid = _tone_middle(a, b, f0, step)
+        if mid is None:
+            k += 1
+            continue
+        both = a + b
+        # Nothing between the tones: the carrier is in their middle, however
+        # unequal the two were caught. Otherwise the centroid of all points.
+        pts = [f0 + step * i for i in both]
+        f = centre(both) if any(abs(p - mid) <= 2 * step for p in pts) else mid
+        out[k:k + 2] = [(both, f)]
+    return out
+
+
 def find_peaks(agg: dict | None) -> list[dict]:
     """Transmitters in the max-hold: runs of points PEAK_DB above the noise.
 
     Noise = median of the max-hold (most of a 1 MHz range is empty). Adjacent
     points above the threshold are one transmitter; its frequency is the
-    centroid in mW, so a two-tone FSK signal lands between its tones.
+    centroid in mW, so a two-tone FSK signal lands between its tones. Tones
+    caught as two separate runs are joined (_join_tones). With fewer than
+    MIN_FLASHES bursts the status is "few": too little to judge the offset.
     """
     if not agg:
         return []
@@ -173,9 +219,7 @@ def find_peaks(agg: dict | None) -> list[dict]:
     if cur:
         runs.append(cur)
     out = []
-    for run in runs:
-        w = [_mw(hold[i]) for i in run]
-        f = f0 + step * sum(i * wi for i, wi in zip(run, w)) / sum(w)
+    for run, f in _join_tones(runs, hold, f0, step):
         ch, name = nearest_channel(f)
         off = f - ch
         # Counted in seconds: one burst spans several 250 ms frames, and the
@@ -189,7 +233,7 @@ def find_peaks(agg: dict | None) -> list[dict]:
             "channel_khz": ch, "channel": name,
             "offset_khz": round(off, 1), "ppm": round(off / ch * 1e6),
             "max_dbm": max(hold[i] for i in run), "flashes": flashes,
-            "status": status(off),
+            "status": status(off) if flashes >= MIN_FLASHES else "few",
             "_flash_t": flash_t,
         })
     return out
@@ -268,7 +312,7 @@ def board_view(entry: dict | None, now: float, events: list | None = None) -> di
         # Near 868.30 a peak may be an S1 meter on its channel, or a T1 meter
         # sending far off 868.95 (both seen in the field): the scan cannot
         # tell them apart, so the YAML for T1 there is offered too.
-        if p["status"] != "ok" or p["channel"] == "S1":
+        if p["status"] != "few" and (p["status"] != "ok" or p["channel"] == "S1"):
             p["yaml_frequency"] = yaml_frequency(p["f_khz"])
             p["yaml"] = yaml_block(p["f_khz"])
     view = {"state": entry.get("state") or {}, "peaks": peaks}

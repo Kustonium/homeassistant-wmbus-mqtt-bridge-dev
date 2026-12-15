@@ -97,6 +97,32 @@ class PeakTest(unittest.TestCase):
         self.assertEqual([round(p["f_khz"]) for p in peaks][0], 868400)
         self.assertEqual(len(peaks), 3 if peaks[1]["hi_khz"] < 868980 else 2)
 
+    def test_one_or_two_bursts_are_no_verdict(self):
+        for n, want in ((1, "few"), (2, "few"), (3, "off")):
+            frames = [frame(100 + k, [(868770, -79, 1)] if k < n else ()) for k in range(9)]
+            (p,) = sp.board_view({"frames": frames}, now=110)["peaks"]
+            self.assertEqual((p["flashes"], p["status"], "yaml" in p), (n, want, want == "off"))
+
+    def test_two_tones_caught_apart_are_one_meter_on_its_channel(self):
+        # Only the tones were caught, the upper one 15 dB weaker.
+        agg = sp.aggregate([frame(k, [(868890, -75, 1)] if k % 2 else [(868990, -90, 1)]) for k in range(6)])
+        (p,) = sp.find_peaks(agg)
+        self.assertAlmostEqual(p["f_khz"], 868940, delta=10)
+        self.assertEqual((p["status"], p["flashes"]), ("ok", 6))
+
+    def test_lower_tone_joins_the_signal_around_the_channel(self):
+        # As scanned on 15.12.2026: a strong signal from 868.93 to 869.00 and
+        # a separate run at 868.89, shown as a second meter "at the limit".
+        wide = [(868940, -56, 1), (868970, -90, 1), (868990, -81, 1)]
+        agg = sp.aggregate([frame(k, wide if k % 2 else [(868890, -82, 1)]) for k in range(8)])
+        (p,) = sp.find_peaks(agg)
+        self.assertEqual(p["status"], "ok")
+        self.assertEqual(p["lo_khz"], 868880)
+
+    def test_a_meter_off_its_channel_stays_beside_one_on_it(self):
+        agg = sp.aggregate([frame(k, [(868950, -60, 2), (868770, -80, 1)]) for k in range(5)])
+        self.assertEqual([p["status"] for p in sp.find_peaks(agg)], ["off", "ok"])
+
     def test_only_the_latest_scan_settings_count(self):
         old = dict(frame(1, [(868300, -60, 1)]), f0_khz=868700)
         agg = sp.aggregate([old, frame(2)])
@@ -129,8 +155,8 @@ class YamlTest(unittest.TestCase):
 
     def test_board_view_gives_yaml_only_off_tolerance(self):
         entry = {"state": {"available": True},
-                 "frames": [frame(100, [(868950, -70, 1), (868650, -80, 1), (868350, -85, 1)])]}
-        view = sp.board_view(entry, now=100)
+                 "frames": [frame(100 + k, [(868950, -70, 1), (868650, -80, 1), (868350, -85, 1)]) for k in range(3)]}
+        view = sp.board_view(entry, now=103)
         by = {round(p["f_khz"] / 10): p for p in view["peaks"]}
         self.assertEqual(by[86895]["status"], "ok")
         self.assertNotIn("yaml", by[86895])                     # T1 on its channel
