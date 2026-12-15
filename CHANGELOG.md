@@ -1,3 +1,8 @@
+## 1.6.35-dev.572
+
+### Fixed
+- factory reset keeps the boards' retained settings; no second M-Bus decoder (330bcba)
+
 ## 1.6.35-dev.571
 
 ### Added
