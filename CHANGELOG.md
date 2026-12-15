@@ -1,3 +1,8 @@
+## 1.6.35-dev.571
+
+### Added
+- live waterfall and a 'now' line (4b3df25)
+
 ## 1.6.35-dev.570
 
 ### Added
