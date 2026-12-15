@@ -1,3 +1,11 @@
+## 1.6.35-dev.574
+
+### Added
+- start the decoder again when it cuts every reply wrongly (84e53f1)
+
+### Fixed
+- no verdict from one or two bursts; two tones are one meter (16f99d9)
+
 ## 1.6.35-dev.573
 
 ### Fixed
