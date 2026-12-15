@@ -510,12 +510,30 @@ wait_for_mqtt() {
 # none of them. A decoder that was slow to act on SIGTERM then outlived the stop, and
 # on the wired M-Bus a second one was started on the same serial port.
 _stop_supervised() {
-  local parent="$1" child _i alive
+  local parent="$1"
   local -a children=()
   mapfile -t children < <(pgrep -P "${parent}" 2>/dev/null)
   # The supervisor first, so that it does not start its decoder again.
   kill -TERM "${parent}" 2>/dev/null || true
   wait "${parent}" 2>/dev/null || true
+  _stop_pids "${children[@]}"
+}
+
+# The same for the other processes a supervisor ($1) started, called from one
+# of them: the stage of a pipeline that ended before the rest of it.
+_stop_children() {
+  local child self="${BASHPID}"
+  local -a children=()
+  while read -r child; do
+    [[ "${child}" == "${self}" ]] || children+=("${child}")
+  done < <(pgrep -P "$1" 2>/dev/null)
+  _stop_pids "${children[@]}"
+}
+
+# SIGTERM to the given processes, SIGKILL to those still there after about 3 s.
+_stop_pids() {
+  local child _i alive
+  local -a children=("$@")
   for child in "${children[@]}"; do
     kill -TERM "${child}" 2>/dev/null || true
   done
@@ -530,6 +548,8 @@ _stop_supervised() {
   for child in "${children[@]}"; do
     kill -KILL "${child}" 2>/dev/null || true
   done
+  (( ${#children[@]} > 0 )) && sleep 0.2  # the kernel closes its files
+  return 0
 }
 
 # The soft reload's kill: SIGTERM to the direct children of the main shell
