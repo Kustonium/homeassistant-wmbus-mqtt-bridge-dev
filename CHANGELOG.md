@@ -1,3 +1,9 @@
+## 1.6.35-dev.573
+
+### Fixed
+- no verdict from one or two bursts; two tones are one meter (16f99d9)
+- factory reset keeps the boards' retained settings; no second M-Bus decoder (330bcba)
+
 ## 1.6.35-dev.572
 
 ### Fixed
