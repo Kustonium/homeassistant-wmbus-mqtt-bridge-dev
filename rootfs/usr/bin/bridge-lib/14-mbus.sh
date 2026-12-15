@@ -698,10 +698,7 @@ start_mbus_instance() {
 stop_mbus_instance() {
   [[ -z "${MBUS_PID}" ]] && return 0
   log "Stopping M-Bus instance (pid=${MBUS_PID})..."
-  pkill -TERM -P "${MBUS_PID}" 2>/dev/null || true
-  kill -TERM "${MBUS_PID}" 2>/dev/null || true
-  wait "${MBUS_PID}" 2>/dev/null || true
-  pkill -KILL -P "${MBUS_PID}" 2>/dev/null || true
+  _stop_supervised "${MBUS_PID}"
   MBUS_PID=""
 }
 

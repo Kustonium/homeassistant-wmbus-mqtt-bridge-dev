@@ -2370,12 +2370,14 @@
       mid += box(IX, y - IH / 2, IW, IH, c, it.key === "list" ? icon.list : it.key === "mbus" ? icon.plug : icon.gear,
         it.title, it.purpose, it.status, it.key === "mbus" ? `data-action="flow-go" data-href="#mbus"` : it.key === "ext" ? `data-action="flow-go" data-href="#drivers"` : ws("wmbus"));
     });
-    // Wired M-Bus has its own input, drawn under MQTT.
+    // Wired M-Bus has its own input, drawn under MQTT: level with its
+    // instance, but never over the MQTT box (two instances only).
     const mbusI = inst.findIndex((it) => it.input === "mbus");
     if (mbusI >= 0) {
       const y = iy(mbusI), c = nodeColor(inst[mbusI].state, inst[mbusI].color);
-      mid += box(MX, y - 26, MW, 52, c, icon.plug, "M-Bus", t("flow_mbus_in", "serial bus"), "", `data-action="flow-go" data-href="#mbus"`)
-        + curve(MX + MW, y, IX, y, c, inst[mbusI].state === "ok", true, 2.5);
+      const by = Math.max(y, cy + NH / 2 + 12 + 26);
+      mid += box(MX, by - 26, MW, 52, c, icon.plug, "M-Bus", t("flow_mbus_in", "serial bus"), "", `data-action="flow-go" data-href="#mbus"`)
+        + curve(MX + MW, by, IX, y, c, inst[mbusI].state === "ok", true, 2.5);
     }
     // Decode stage (one process for DEC and EXT) and Received / Search.
     const decY = decIdx.length ? decIdx.reduce((a2, i) => a2 + iy(i), 0) / decIdx.length : null;

@@ -607,6 +607,8 @@ start_esp_subscribers
       # The wipe also removed the heartbeat we stamped at the top of this loop;
       # re-stamp now so the WebUI never sees a liveness gap before the next tick.
       printf '%s\n' "$(epoch_now)" > "${STATUS_HEARTBEAT_FILE}" 2>/dev/null || true
+      # The boards are still connected: learn their retained settings again.
+      mqtt_publisher_resubscribe
       touch "${BASE}/.reload_pipeline" 2>/dev/null || true
       status_add_event "ok" "Factory reset applied — add-on returned to post-install state" || true
     fi

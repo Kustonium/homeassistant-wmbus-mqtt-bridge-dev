@@ -13,6 +13,7 @@ from __future__ import annotations
 import io
 import json
 import os
+import signal
 import subprocess
 import sys
 import tempfile
@@ -222,6 +223,49 @@ class EndToEndTests(unittest.TestCase):
             err = proc.communicate(timeout=10)[1]
             broker.close()
         self.assertNotIn("skipped", err, err)
+
+
+class ResubscribeTests(unittest.TestCase):
+    """SIGUSR1 (mqtt_publisher_resubscribe, after a factory reset): what the
+    boards left retained is learned again although no board reconnects."""
+
+    def test_wiped_files_come_back(self):
+        broker = FakeBroker()
+        tmp = tempfile.mkdtemp()
+        f = {n: os.path.join(tmp, n) for n in ("config", "settings", "spectrum", "presence", "info")}
+        spec = {"diag_events": {"filter": "wmbus/+/diag/#", "format": "retained",
+                                "events_file": os.path.join(tmp, "events"),
+                                "suggestion_file": os.path.join(tmp, "suggestion"),
+                                "boot_file": os.path.join(tmp, "boot"),
+                                "config_file": f["config"], "settings_file": f["settings"]},
+                "spectrum": {"file": f["spectrum"]},
+                "ha_presence": {"filter": "homeassistant/status", "format": "payload",
+                                "presence_file": f["presence"]},
+                "broker_info": {"info_file": f["info"]}}
+        broker.publish_to_subscribers("wmbus/b1/diag/config", b'{"mode":"S1"}', retain=True)
+        broker.publish_to_subscribers("wmbus/b1/diag/settings", b'{"listen_mode":"s1"}', retain=True)
+        broker.publish_to_subscribers("wmbus/b1/spectrum/state", b'{"available":true,"state":"idle"}', retain=True)
+        broker.publish_to_subscribers("homeassistant/status", b"online", retain=True)
+        broker.publish_to_subscribers("$SYS/broker/version", b"mosquitto version 2.0.18", retain=True)
+        proc = subprocess.Popen([sys.executable, str(PUBLISHER), "--host", "127.0.0.1", "--port", str(broker.port),
+                                 "--port-file", os.path.join(tmp, "port")],
+                                env=dict(os.environ, MQTT_PUBLISHER_BOOKS=json.dumps(spec)),
+                                stderr=subprocess.PIPE, text=True)
+        self.addCleanup(lambda: (proc.terminate(), proc.communicate(timeout=10), broker.close()))
+
+        def missing():
+            deadline = time.time() + 10
+            while time.time() < deadline and not all(map(os.path.exists, f.values())):
+                time.sleep(0.05)
+            return [n for n, path in f.items() if not os.path.exists(path)]
+
+        self.assertEqual(missing(), [])
+        for path in f.values():
+            os.unlink(path)
+        proc.send_signal(signal.SIGUSR1)
+        self.assertEqual(missing(), [], "not learned again after the wipe")
+        self.assertIn('"s1"', Path(f["settings"]).read_text())
+        self.assertEqual(len(broker.connects), 1, "on the same connection")
 
 
 PIPELINE_LIB = ROOT / "rootfs" / "usr" / "bin" / "bridge-lib" / "12-pipeline.sh"

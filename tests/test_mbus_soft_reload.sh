@@ -19,7 +19,7 @@ LIB_DIR="${ROOT_DIR}/rootfs/usr/bin/bridge-lib"
 
 WORK_DIR="$(mktemp -d)"
 TAG="mbusdecoder$$"
-cleanup() { pkill -f "${TAG}" 2>/dev/null || true; rm -rf "${WORK_DIR}"; }
+cleanup() { pkill -KILL -f "${TAG}" 2>/dev/null || true; rm -rf "${WORK_DIR}"; }
 trap cleanup EXIT
 
 for f in "${LIB_DIR}"/*.sh; do
@@ -40,14 +40,19 @@ echo '{}' > "${OPTIONS_JSON}"
 printf '#!/bin/bash\nexec -a %s sleep 600\n' "${TAG}" > "${WORK_DIR}/decoder"
 chmod +x "${WORK_DIR}/decoder"
 
+# One that does not act on SIGTERM (a decoder in the middle of a poll).
+printf '#!/bin/bash\ntrap "" TERM\nexec -a %s sleep 600\n' "${TAG}" > "${WORK_DIR}/decoder_deaf"
+chmod +x "${WORK_DIR}/decoder_deaf"
+
 fail=0
+for decoder in decoder decoder_deaf; do
 for mode in true false; do
   export MBUS_CONSUMER_IN_PYTHON="${mode}"
   # The supervisor block of start_mbus_instance, the stub for wmbusmeters.
   (
     while true; do
       _t0="$(epoch_now)"
-      "${WORK_DIR}/decoder" 2>&1 | _mbus_consume_stage &
+      "${WORK_DIR}/${decoder}" 2>&1 | _mbus_consume_stage &
       wait "$!" 2>/dev/null || true
       _sub_reconnect_sleep "${_t0}" 1
     done
@@ -59,15 +64,16 @@ for mode in true false; do
   # The soft reload, then the restart loop's stop.
   _soft_reload_kill_children "$$" ""
   sleep 1
+  # Counted straight after the stop: the restart loop starts the next one at once.
   stop_mbus_instance > /dev/null
-  sleep 2
   after="$(pgrep -fc "${TAG}" || true)"
   if [[ "${before}" == "1" && "${after}" == "0" ]]; then
-    echo "OK: soft reload + stop leaves no M-Bus decoder (consumer in Python: ${mode})"
+    echo "OK: soft reload + stop leaves no M-Bus decoder (${decoder}, consumer in Python: ${mode})"
   else
-    echo "FAIL: decoders before ${before}, after ${after} (consumer in Python: ${mode})"
+    echo "FAIL: decoders before ${before}, after ${after} (${decoder}, consumer in Python: ${mode})"
     fail=1
   fi
-  pkill -f "${TAG}" 2>/dev/null || true
+  pkill -KILL -f "${TAG}" 2>/dev/null || true
+done
 done
 exit "${fail}"
