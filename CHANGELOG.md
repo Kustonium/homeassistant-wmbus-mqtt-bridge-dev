@@ -85,6 +85,7 @@
 - Board colours: the mint shade is replaced with silver (black in the light theme). Next to the blue and teal boards it looked like the same colour, so two boards could not be told apart on the Panel and in the reception column.
 
 ### Fixed
+- Spectrum analyzer: a transmitter seen in fewer than 3 seconds of the scan is now marked **too little data** instead of "off the channel", and offers no YAML. The sweep catches a burst at one spot only, so one or two bursts do not show where the meter really sends. The two tones of a T1/C1/S1 meter caught apart (about 100 kHz from each other) count as one transmitter on its channel, no longer as a second one "at the limit".
 - Spectrum analyzer: while no board has the scanner, the tab now lists every board that sends its health pulse with its radio chip (it listed only boards with diagnostics on); the last frequency label of the chart is no longer cut off.
 - Spectrum analyzer: meter numbers of transmitters close to each other no longer print over each other on the chart (each takes a free lane at the top with a line to its transmitter); "?" guesses are shown in the table only.
 - "Remove all meters & reset" no longer loses the boards' listen mode, settings and spectrum analyzer: they are read from the broker again right after the reset, not only after the board or the add-on restarts.

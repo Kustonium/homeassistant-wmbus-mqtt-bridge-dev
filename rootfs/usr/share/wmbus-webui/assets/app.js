@@ -6496,14 +6496,14 @@
     </div>`;
     const peaks = asArray(scan.peaks);
     const statusPill = (s) => ({ok: ["ok", t("sa_st_ok", "in tolerance")], edge: ["warn", t("sa_st_edge", "at the limit")],
-      off: ["bad", t("sa_st_off", "off the channel")]})[s] || ["muted", s];
+      off: ["bad", t("sa_st_off", "off the channel")], few: ["muted", t("sa_st_few", "too little data")]})[s] || ["muted", s];
     const rows = peaks.map((p, i) => {
       const [cls, label] = statusPill(p.status);
       const sel = state.saSel === i;
       // Near 868.30 the scan cannot tell an S1 meter from a T1 meter far off
       // 868.95: the backend offers the YAML there as well.
       const action = !p.yaml
-        ? `<span class="hint">${escapeHtml(t("sa_nothing", "nothing to change"))}</span>`
+        ? `<span class="hint">${escapeHtml(p.status === "few" ? t("sa_scan_longer", "scan longer") : t("sa_nothing", "nothing to change"))}</span>`
         : `${p.status === "ok" ? `<span class="hint">${escapeHtml(t("sa_s1_or_t1", "S1 meter (listen_mode: s1), or a T1 meter far off"))}</span> ` : ""}<button class="btn sm" data-action="sa-yaml" data-i="${i}">YAML</button>`;
       const sign = p.offset_khz > 0 ? "+" : "";
       const main = `<tr data-action="sa-sel" data-i="${i}" style="cursor:pointer;${sel ? "background:var(--surface-active);" : ""}">
@@ -6536,7 +6536,7 @@
         <th>${escapeHtml(t("sa_col_power", "Max"))}</th><th>${escapeHtml(t("sa_col_status", "Status"))}</th><th></th>
       </tr></thead><tbody>${rows}</tbody></table></div>${yamlPanel}`
         : `<p class="hint">${escapeHtml(t("sa_no_peaks", "Nothing above the noise yet. Meters send every few seconds to minutes; give it time."))}</p>`}
-      <p class="hint">${escapeHtml(t("sa_found_hint", "A transmitter = points at least 15 dB above the noise. Within ±{ok} kHz of the channel a meter is in tolerance, up to ±{edge} kHz at the receiver's limit, further out a normal board does not hear it.", {ok: x.ok_khz, edge: x.edge_khz}))}</p>
+      <p class="hint">${escapeHtml(t("sa_found_hint", "A transmitter = points at least 15 dB above the noise. Within ±{ok} kHz of the channel a meter is in tolerance, up to ±{edge} kHz at the receiver's limit, further out a normal board does not hear it. One burst is caught at one spot only, so a transmitter is judged from {n} bursts on.", {ok: x.ok_khz, edge: x.edge_khz, n: x.min_flashes}))}</p>
     </div>`;
     return `<div class="sa-page">${titleCard}${controls}${chart}${table}</div>`;
   }
