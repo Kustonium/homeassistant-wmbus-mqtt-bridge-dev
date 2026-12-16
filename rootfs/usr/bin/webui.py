@@ -580,10 +580,61 @@ ANON_METER_ID = "99999999"
 ANON_FIELD_VALUE = "[redacted]"
 _ANON_REPORT_FIELD_RE = re.compile(
     r'(?i)(?<![A-Za-z0-9_])'
-    r'(?P<label>["\']?(?:serial_number|prefix|fabrication_no)["\']?)'
+    r'(?P<label>["\']?(?:serial_number|prefix|fabrication_no|enhanced_identification)["\']?)'
     r'(?P<separator>\s*[:=]\s*["\']?)'
     r'(?P<value>[^"\'\s,}\]]+)'
 )
+
+
+# `--analyze` lines that announce or hold an identifier. A record is printed as
+# "042   : 78 vif (Fabrication no)" and then "043 C?: 56258557": the second line
+# names no field unless a driver matched it, so the vif line has to be read.
+_ANON_VIF_RE = re.compile(
+    r"^\d{3,}\s+: [0-9A-Fa-f]+ vife? "
+    r"\((?:Fabrication no|Enhanced identification|Customer location|Customer)\)")
+_ANON_VALUE_RE = re.compile(r"^(?P<pos>\d{3,}) C[?!]: ?(?P<hex>[0-9A-Fa-f]{2,})(?![0-9A-Fa-f])")
+_ANON_HEADER_ID_RE = re.compile(
+    r"^(?P<pos>\d{3,})\s+: (?P<hex>[0-9A-Fa-f]{8}) (?:dll|tpl|ell)-id\b")
+_ANON_TELEGRAM_RE = re.compile(r"^telegram=\|(?P<raw>[0-9A-Fa-f]+)\|", re.MULTILINE)
+
+
+def _mask_identifier_bytes(report: str) -> str:
+    """Overwrite with 9s the bytes the analysis shows to be an identifier other
+    than the meter number: a fabrication number, a customer number, the id in a
+    second header. Masks them in the analysis, at the same place in the telegram
+    and where the decoded number is printed. In an encrypted telegram the bytes
+    at that place are ciphertext and stay."""
+    found = []  # (position in the frame, hex as printed)
+    in_record = False
+    for line in report.split("\n"):
+        header = _ANON_HEADER_ID_RE.match(line)
+        if header:
+            found.append((int(header["pos"]), header["hex"]))
+            continue
+        value = _ANON_VALUE_RE.match(line)
+        if value:
+            if in_record or _ANON_REPORT_FIELD_RE.search(line):
+                found.append((int(value["pos"]), value["hex"]))
+            in_record = False
+        elif _ANON_VIF_RE.match(line):
+            in_record = True
+
+    out = report
+    for pos, text in found:
+        pairs = [text[i:i + 2] for i in range(0, len(text), 2)]
+        if len(set(pairs)) == 1:
+            continue  # 00000000 / FFFFFFFF (not set), or the stand-in itself
+        nines = "9" * len(text)
+        telegram = _ANON_TELEGRAM_RE.search(out)
+        if telegram:
+            at = telegram.start("raw") + 2 * pos
+            if out[at:at + len(text)].lower() == text.lower():
+                out = out[:at] + nines + out[at + len(text):]
+        out = re.sub(rf"(?m)^(0*{pos}\s*(?:C[?!])?\s*: ?){re.escape(text)}",
+                     lambda m: m.group(1) + nines, out)
+        if len(text) >= 8:  # the number as printed; shorter ones match by chance
+            out = re.sub(re.escape("".join(reversed(pairs))), nines, out, flags=re.IGNORECASE)
+    return out
 
 
 def _anonymize_report(report: str, mid: str) -> str:
@@ -594,13 +645,15 @@ def _anonymize_report(report: str, mid: str) -> str:
     (50492603), in any letter case. The rest of the frame stays as received;
     an encrypted payload does not decrypt with the stand-in number (the AES IV
     holds the A-field), which matters little as the key is never in a report.
-    Decoder output can also expose manufacturer-specific identifiers outside
-    the A-field, so their labelled values are redacted as well. This remains a
+    Decoder output can also expose other identifiers outside the A-field, so
+    their labelled values are redacted, and their bytes are masked in the
+    analysis and in the telegram (_mask_identifier_bytes). This remains a
     best-effort aid: the UI tells the user to review the report before sharing."""
     out = report
     for form in {mid, _id_le_hex(mid)}:
         if form:
             out = re.sub(re.escape(form), ANON_METER_ID, out, flags=re.IGNORECASE)
+    out = _mask_identifier_bytes(out)
     out = _ANON_REPORT_FIELD_RE.sub(
         lambda match: f"{match.group('label')}{match.group('separator')}{ANON_FIELD_VALUE}",
         out,
