@@ -104,6 +104,7 @@
 - Spectrum analyzer: while no board has the scanner, the tab now lists every board that sends its health pulse with its radio chip (it listed only boards with diagnostics on); the last frequency label of the chart is no longer cut off.
 - Spectrum analyzer: meter numbers of transmitters close to each other no longer print over each other on the chart (each takes a free lane at the top with a line to its transmitter); "?" guesses are shown in the table only.
 - "Remove all meters & reset" no longer loses the boards' listen mode, settings and spectrum analyzer: they are read from the broker again right after the reset, not only after the board or the add-on restarts.
+- Report with "Hide the meter number": a second number in the frame, such as the fabrication number, is now hidden as well, in the telegram and in the analysis. For a meter without a driver it stayed readable in both. Reports posted earlier may still contain it.
 - Stopping the wired M-Bus, LISTEN and custom-driver decoders waits until they are really gone, so a pipeline reload cannot leave a second decoder on the same M-Bus serial port.
 - Panel: the M-Bus box no longer covers the MQTT box when no radio meter is configured.
 
