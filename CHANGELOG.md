@@ -1,3 +1,11 @@
+## 1.6.35-dev.575
+
+### Added
+- start the decoder again when it cuts every reply wrongly (84e53f1)
+
+### Fixed
+- hide the fabrication number in the anonymised report (879a8be)
+
 ## 1.6.35-dev.574
 
 ### Added
