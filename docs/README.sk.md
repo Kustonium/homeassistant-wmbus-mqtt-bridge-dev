@@ -562,6 +562,8 @@ dosku**, napríklad po výmene alebo premenovaní. Doteraz sa po každom reštar
 vracala, pretože MQTT broker si pamätá jej posledné správy. Tlačidlo zmaže tieto
 správy a entity dosky v Home Assistante; merače a ostatné dosky zostanú. Ak
 doska začne znova vysielať, objaví sa sama.
+Dovtedy dlaždica ukazuje, kedy bola doska naposledy počutá, a jej posledné
+známe nastavenia, bez tlačidiel: zmenu nemá kto prijať.
 
 **Ďalšie nastavenia.** S aktuálnym firmvérom dlaždica prepína aj diagnostiku
 dosky (`diagnostic_mode`), silu signálu po meračoch (`publish_rssi`) a podľa

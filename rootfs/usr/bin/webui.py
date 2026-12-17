@@ -5388,6 +5388,8 @@ def _esp_diag_payload() -> dict:
             if isinstance(health_raw.get(name), dict) else {},
             "clock": clocks.get(name) or {},
             "removable": _board_removable(name, alive, configs_raw, now),
+            # 0: known only from what the broker keeps, not heard since the start.
+            "last_alive": alive.get(name, 0),
             "reasons": reasons,
             "lights": _board_lights_of(name, lights_data, health_raw.get(name), board_settings.get(name),
                                        reboot, now),
