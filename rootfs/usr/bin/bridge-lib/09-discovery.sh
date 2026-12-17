@@ -515,6 +515,23 @@ declare -A ESP_COVERAGE_PUBLISHED
 declare -A ESP_COVERAGE_PUBLISHED_S
 ESP_COVERAGE_REFRESH_S="${ESP_COVERAGE_REFRESH_S:-900}"
 
+# Boards removed in the Boards tab (webui.py board_remove): "<board>\t<epoch>".
+# The tables below keep a removed board until the add-on restarts, so without
+# this its entities would be announced again a minute after they were cleared.
+REMOVED_BOARDS_FILE="${REMOVED_BOARDS_FILE:-${BASE:-/data}/removed_boards.tsv}"
+
+# 0 when board $1, last heard at $2, was removed and has been quiet since.
+_board_removed() {
+  [[ -s "${REMOVED_BOARDS_FILE}" ]] || return 1
+  local _name _at
+  while IFS=$'\t' read -r _name _at; do
+    [[ "${_name}" == "$1" && "${_at}" =~ ^[0-9]+$ ]] || continue
+    (( $2 <= _at )) && return 0
+    return 1
+  done < "${REMOVED_BOARDS_FILE}"
+  return 1
+}
+
 publish_esp_coverage() {
   [[ "${DISCOVERY_ENABLED:-true}" == "true" ]] || return 0
   [[ -s "${STATUS_ESP_RX_RECEPTION_FILE}" ]] || return 0
@@ -532,12 +549,18 @@ publish_esp_coverage() {
   _total="$(awk -F '\t' 'NF>=2 && $1!="" {a[$1]=1} END{print length(a)+0}' "${STATUS_ESP_RX_RECEPTION_FILE}" 2>/dev/null || echo 0)"
   [[ "${_total}" =~ ^[0-9]+$ ]] && (( _total > 0 )) || return 0
 
-  local _src _meters _frames _uniq _cfg_topic _state_topic _attr_topic _payload
-  while IFS=$'\t' read -r _src _meters _frames; do
+  local _src _meters _frames _last _uniq _cfg_topic _state_topic _attr_topic _payload
+  while IFS=$'\t' read -r _src _meters _frames _last; do
     [[ -n "${_src}" ]] || continue
     # The board name arrives from an MQTT topic segment, so validate it before it
     # becomes a unique_id and a topic of ours.
     [[ "${_src}" =~ ^[A-Za-z0-9_-]+$ ]] || continue
+
+    if _board_removed "${_src}" "${_last:-0}"; then
+      # Announced anew, should the board come back.
+      unset "ESP_COVERAGE_CFG_SENT[${_src}]" "ESP_COVERAGE_PUBLISHED[${_src}]"
+      continue
+    fi
 
     _uniq="wmbus_${_src}_meters_heard"
     _cfg_topic="${DISCOVERY_PREFIX}/sensor/${_uniq}/config"
@@ -603,8 +626,9 @@ publish_esp_coverage() {
         k = $2 SUBSEP $1
         if (!(k in seen)) { seen[k] = 1; meters[$2]++ }
         frames[$2] += ($5 ~ /^[0-9]+$/) ? $5 : 0
+        if ($4 ~ /^[0-9]+$/ && $4 + 0 > last[$2] + 0) last[$2] = $4 + 0
       }
-      END { for (s in meters) printf "%s\t%d\t%d\n", s, meters[s], frames[s] }
+      END { for (s in meters) printf "%s\t%d\t%d\t%d\n", s, meters[s], frames[s], last[s] }
     ' "${STATUS_ESP_RX_RECEPTION_FILE}" 2>/dev/null
   )
 }
@@ -641,6 +665,11 @@ publish_esp_online() {
   while IFS=$'\t' read -r _src _ep; do
     [[ "${_src}" =~ ^[A-Za-z0-9_-]+$ ]] || continue
     [[ "${_ep}" =~ ^[0-9]+$ ]] && (( _ep > 0 )) || continue
+
+    if _board_removed "${_src}" "${_ep}"; then
+      unset "ESP_ONLINE_CFG_SENT[${_src}]" "ESP_ONLINE_PUBLISHED[${_src}]"
+      continue
+    fi
 
     _uniq="wmbus_${_src}_online"
     _cfg_topic="${DISCOVERY_PREFIX}/binary_sensor/${_uniq}/config"

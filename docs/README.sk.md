@@ -557,6 +557,12 @@ zatiaľ režim príjmu (T1, C1, oba, S1). Kliknutie ho pošle doske, tá ho ulo�
 flash a reštartuje sa (asi 10 s). Doska bez `<doska>/diag/settings` má sivú
 dlaždicu s vysvetlením. Pod dlaždicami diagnostika ako doteraz.
 
+**Odstrániť dosku.** Doska, ktorá 10 minút mlčí, dostane tlačidlo **Odstrániť
+dosku**, napríklad po výmene alebo premenovaní. Doteraz sa po každom reštarte
+vracala, pretože MQTT broker si pamätá jej posledné správy. Tlačidlo zmaže tieto
+správy a entity dosky v Home Assistante; merače a ostatné dosky zostanú. Ak
+doska začne znova vysielať, objaví sa sama.
+
 **Ďalšie nastavenia.** S aktuálnym firmvérom dlaždica prepína aj diagnostiku
 dosky (`diagnostic_mode`), silu signálu po meračoch (`publish_rssi`) a podľa
 čipu zosilnenie RX a dlhé rámce (SX1262) alebo preplnený éter (SX1276); pod

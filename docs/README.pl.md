@@ -587,6 +587,12 @@ Płytka, której firmware nie ogłasza ustawień (brak `<płytka>/diag/settings`
 ma wyszarzony kafelek z wyjaśnieniem; trzeba ją przebudować z aktualnym
 komponentem. Pod kafelkami diagnostyka jak dotąd.
 
+**Usuń płytkę.** Płytka, która milczy od 10 minut, dostaje przycisk **Usuń
+płytkę**: dla sprzętu wymienionego albo przemianowanego. Dotąd taka płytka
+wracała po każdym restarcie, bo broker MQTT pamięta jej ostatnie wiadomości.
+Przycisk kasuje te wiadomości i encje płytki w Home Assistant; liczniki i inne
+płytki zostają. Jeśli płytka znów zacznie nadawać, pojawi się sama.
+
 **Więcej ustawień.** Z aktualnym firmware kafelek przełącza też diagnostykę
 płytki (`diagnostic_mode`), siłę sygnału per licznik (`publish_rssi`), a
 zależnie od układu wzmocnienie RX i długie ramki (SX1262) albo zatłoczony eter

@@ -1349,7 +1349,10 @@ def radio_env_payload(now: int | None = None, band: str = "all") -> dict:
     first = min((r[0] for rows in boards.values() for r in rows), default=now)
     configs = _esp_diag_config()
     out = []
+    hidden = _hidden_boards()
     for name, rows in sorted(boards.items()):
+        if name in hidden:
+            continue
         by = {r[0]: r for r in rows}
         cur, prev = by.get(cur_hour), by.get(cur_hour - 3600)
         last = max((r[0] for r in rows), default=0)
@@ -4190,6 +4193,8 @@ def state(include_ignored: bool = False) -> dict:
     for _blist in _band_sec_by_id.values():
         _blist.sort(key=lambda b: _band_order.get(b["band"], 9))
 
+    _hidden = _hidden_boards()
+
     def _rx_esps(mid: str) -> list:
         _per = reception_by_esp.get(mid)
         if not _per:
@@ -4201,7 +4206,8 @@ def state(include_ignored: bool = False) -> dict:
         return [{"esp": k, **v, "listen": _rx_bands_by_pair.get((mid, k), ""),
                  "bands": _rx_band_stats_by_pair.get((mid, k), [])}
                 for k, v in sorted(_per.items(),
-                                   key=lambda kv: (-kv[1]["count"], kv[0]))]
+                                   key=lambda kv: (-kv[1]["count"], kv[0]))
+                if k not in _hidden]
 
     for c in candidates:
         c["ignored"] = "true" if c.get("id") in ignored else "false"
@@ -4872,6 +4878,112 @@ ESP_DIAG_API_TIMEOUT_HI_S = 960
 ESP_DIAG_SILENT_S = 600
 
 
+# A board known only from its retained diag/config (after an add-on restart)
+# may be one whose first pulse is still on the way; three pulse periods.
+BOARD_LEARNED_GRACE_S = 180
+# "<board>\t<epoch>" rows: boards taken off the lists in the Boards tab. Plain
+# text, because bridge-lib/09-discovery.sh reads it as well.
+REMOVED_BOARDS_FILE = BASE / "removed_boards.tsv"
+
+
+def _board_last_alive() -> dict:
+    """Newest sign of life per board: pulse, received frame or telegram.
+    Retained messages do not count, the broker repeats them for ever."""
+    out: dict[str, int] = {}
+
+    def seen(name: object, epoch: object) -> None:
+        name = str(name or "").strip()
+        if name:
+            out[name] = max(out.get(name, 0), safe_int(epoch))
+
+    health = read_json(STATUS_ESP_HEALTH_JSON)
+    for name, pulse in (health if isinstance(health, dict) else {}).items():
+        if isinstance(pulse, dict):
+            seen(name, pulse.get("_bridge_rx_epoch"))
+    for row in read_tsv(STATUS_ESP_RX_SEQUENCE_FILE,
+                        ["source", "boot_id", "last_seq", "missing", "out_of_order", "last_seen"]):
+        seen(row.get("source"), row.get("last_seen"))
+    for row in read_tsv(STATUS_ESP_TELEGRAM_DEVICES_FILE,
+                        ["name", "last_telegram_epoch", "topic", "telegram_count"]):
+        seen(row.get("name"), row.get("last_telegram_epoch"))
+    return out
+
+
+def _removed_boards() -> dict:
+    return {str(r.get("name") or ""): safe_int(r.get("epoch"))
+            for r in read_tsv(REMOVED_BOARDS_FILE, ["name", "epoch"]) if r.get("name")}
+
+
+def _hidden_boards() -> set:
+    """Removed boards that have not been heard since. One that comes back (the
+    same topic_name, the same board or a new one) is shown again by itself."""
+    removed = _removed_boards()
+    if not removed:
+        return set()
+    alive = _board_last_alive()
+    return {name for name, at in removed.items() if alive.get(name, 0) <= at}
+
+
+def _board_removable(name: str, alive: dict, configs: dict, now: int) -> bool:
+    """Only a board that stopped talking: a running one would be back with its
+    next pulse, without the settings it announces once per boot."""
+    last = alive.get(name, 0)
+    if last > 0:
+        return now - last > ESP_DIAG_SILENT_S
+    return now - safe_int((configs.get(name) or {}).get("_bridge_rx_epoch")) > BOARD_LEARNED_GRACE_S
+
+
+def board_remove(board: str) -> tuple[bool, str]:
+    """Take a board that no longer exists off every list: note the time of
+    removal and clear what the broker keeps for it - its own retained messages,
+    which brought it back after every restart, and its entities in HA."""
+    board = str(board or "")
+    if not _BOARD_NAME_RE.fullmatch(board):
+        return False, "invalid board"
+    now = int(time.time())
+    alive, configs = _board_last_alive(), _esp_board_configs_raw()
+    if board not in alive and board not in configs and board not in _esp_settings():
+        return False, "unknown board"
+    if not _board_removable(board, alive, configs, now):
+        return False, "this board is still sending; switch it off first"
+    options = read_options()
+    state = str(options.get("state_prefix") or "wmbusmeters")
+    disc = str(options.get("discovery_prefix") or "homeassistant")
+    topics = [f"wmbus/{board}/{t}" for t in ("diag/config", "diag/settings", "diag/boot", "spectrum/state")]
+    # publish_rssi keeps one retained value per meter.
+    for meter in options.get("meters") or []:
+        mid = normalize_meter_id(meter.get("meter_id")) if isinstance(meter, dict) else ""
+        if mid:
+            topics.append(f"wmbus/{board}/rssi/{mid}")
+    topics += [f"{disc}/sensor/wmbus_{board}_meters_heard/config",
+               f"{disc}/binary_sensor/wmbus_{board}_online/config"]
+    topics += [f"{state}/bridge/{kind}/{board}/{leaf}"
+               for kind in ("coverage", "online") for leaf in ("state", "attrs")]
+    # Noted first: the bridge must not announce the entities again in between.
+    removed = _removed_boards()
+    before = dict(removed)
+    removed[board] = now
+    _write_removed_boards(removed)
+    for topic in topics:
+        ok, msg = _mqtt_send(topic, "", retain=True)
+        if not ok:
+            _write_removed_boards(before)
+            return False, msg
+    webui_add_event("ok", f"Board {board} removed")
+    return True, "removed"
+
+
+def _write_removed_boards(rows: dict) -> None:
+    tmp = REMOVED_BOARDS_FILE.with_suffix(".tsv.tmp")
+    tmp.write_text("".join(f"{n}\t{e}\n" for n, e in sorted(rows.items())), encoding="utf-8")
+    tmp.replace(REMOVED_BOARDS_FILE)
+
+
+def _esp_board_configs_raw() -> dict:
+    raw = read_json(STATUS_ESP_CONFIG_FILE)
+    return {k: v for k, v in raw.items() if isinstance(v, dict)} if isinstance(raw, dict) else {}
+
+
 def _esp_diag_boots() -> dict:
     """Boot history per source, newest last."""
     out: dict[str, list[dict]] = {}
@@ -5020,8 +5132,9 @@ def board_setting_send(board: str, key: str, value: str) -> tuple[bool, str]:
     return _mqtt_send(f"wmbus/{board}/set/{key}", value)
 
 
-def _mqtt_send(topic: str, payload: str) -> tuple[bool, str]:
-    """One message (not retained) through the persistent MQTT publisher."""
+def _mqtt_send(topic: str, payload: str, retain: bool = False) -> tuple[bool, str]:
+    """One message through the persistent MQTT publisher. Retained and empty
+    clears what the broker keeps on that topic."""
     import socket
     try:
         port = int((RUNTIME / "mqtt_publisher.port").read_text(encoding="utf-8").split()[0])
@@ -5030,7 +5143,7 @@ def _mqtt_send(topic: str, payload: str) -> tuple[bool, str]:
     t, p = topic.encode(), payload.encode()
     try:
         with socket.create_connection(("127.0.0.1", port), timeout=5) as s:
-            s.sendall(b"PUB 0 %d %s\n" % (len(p), t) + p + b"\n")
+            s.sendall(b"PUB %d %d %s\n" % (int(retain), len(p), t) + p + b"\n")
     except OSError as exc:
         return False, f"could not send: {exc}"
     return True, "sent"
@@ -5057,7 +5170,7 @@ def spectrum_payload(board: str = "") -> dict:
     # pulse; diag/config only comes with diagnostics on, so it is not enough.
     health = read_json(STATUS_ESP_HEALTH_JSON)
     health = {k: v for k, v in health.items() if isinstance(v, dict)} if isinstance(health, dict) else {}
-    names = sorted(set(spec) | set(config) | set(health))
+    names = sorted((set(spec) | set(config) | set(health)) - _hidden_boards())
     boards = []
     for name in names:
         st = (spec.get(name) or {}).get("state") or {}
@@ -5202,7 +5315,9 @@ def _esp_diag_payload() -> dict:
         frames[dev] = frames.get(dev, 0) + cnt
         meters[dev] = meters.get(dev, 0) + 1
 
-    names = set(seq_rows) | set(boots) | set(frames) | set(configs)
+    names = (set(seq_rows) | set(boots) | set(frames) | set(configs)) - _hidden_boards()
+    alive = _board_last_alive()
+    configs_raw = _esp_board_configs_raw()
     rows = []
     for name in sorted(names):
         seq_row = seq_rows.get(name) or {}
@@ -5272,6 +5387,7 @@ def _esp_diag_payload() -> dict:
             "pulse": {k: (health_raw.get(name) or {}).get(k) for k in ("chip", "listen_mode", "bridge", "link_rssi")}
             if isinstance(health_raw.get(name), dict) else {},
             "clock": clocks.get(name) or {},
+            "removable": _board_removable(name, alive, configs_raw, now),
             "reasons": reasons,
             "lights": _board_lights_of(name, lights_data, health_raw.get(name), board_settings.get(name),
                                        reboot, now),
@@ -5500,11 +5616,13 @@ def _esp_payload() -> dict:
     # "pulse stopped" verdict) well within it, so this never hides a recently
     # silenced receiver (honest-witness).
     HIDE_AFTER_S = 12 * 60 * 60
+    hidden = _hidden_boards()  # removed by hand in the Boards tab
     # Sort: active first (by recency), then inactive. Stale ghost entries
     # from MQTT retained messages drift to the bottom.
     devices_list = sorted(
         (d for d in devices.values()
-         if d["last_seen_epoch"] > 0 and (now_epoch - d["last_seen_epoch"]) <= HIDE_AFTER_S),
+         if d["last_seen_epoch"] > 0 and (now_epoch - d["last_seen_epoch"]) <= HIDE_AFTER_S
+         and d["name"] not in hidden),
         key=lambda d: (not d["active"], -d["last_seen_epoch"]),
     )
     devices_active_count = sum(1 for d in devices_list if d["active"])
@@ -5932,6 +6050,10 @@ class Handler(BaseHTTPRequestHandler):
             code, payload = spectrum_command(g('board'), g('action'), g('f_start_khz'), g('f_stop_khz'),
                                              g('step_khz'), g('duration_s'))
             self._send_json(code, payload)
+            return
+        if path.endswith('/api/remove-board'):
+            ok, msg = board_remove((params.get('board') or [''])[0])
+            self._send_json(200 if ok else 400, {"ok": ok, "message": msg})
             return
         if path.endswith('/api/esp-setting'):
             ok, msg = board_setting_send((params.get('board') or [''])[0], (params.get('key') or [''])[0],

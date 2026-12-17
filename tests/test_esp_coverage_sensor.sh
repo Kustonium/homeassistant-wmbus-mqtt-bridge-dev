@@ -153,4 +153,18 @@ FAKE_NOW=$((1000000 + 2000))
 publish_esp_coverage || fail "call with hostile source returned non-zero"
 grep -q 'evil' "${PUBLISHED}" && fail "a source name with path characters reached a topic"
 
+# ── a board removed in the Boards tab stays away until it is heard again ────
+REMOVED_BOARDS_FILE="${TMP_REMOVED:-$(mktemp)}"
+printf 'heltec\t5000\n' > "${REMOVED_BOARDS_FILE}"
+before="$(grep -c heltec "${PUBLISHED}")"
+FAKE_NOW=$((1000000 + 4000))
+publish_esp_coverage || fail "call with a removed board returned non-zero"
+[[ "$(grep -c heltec "${PUBLISHED}")" == "${before}" ]] || fail "a removed board was published again"
+printf '90830782\theltec\t6000\t6000\t1\twmbus/heltec/rx\n' >> "${STATUS_ESP_RX_RECEPTION_FILE}"
+FAKE_NOW=$((1000000 + 6000))
+publish_esp_coverage || fail "call with a returned board returned non-zero"
+[[ "$(grep -c 'sensor/wmbus_heltec_meters_heard/config' "${PUBLISHED}")" == "2" ]] \
+  || fail "a board that came back must be announced again"
+rm -f "${REMOVED_BOARDS_FILE}"
+
 echo "PASS: per-board coverage sensor counts distinct meters, publishes on change or every ${ESP_COVERAGE_REFRESH_S} s, and validates source names"
