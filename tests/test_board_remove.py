@@ -57,6 +57,7 @@ class RemoveBoard(unittest.TestCase):
     def test_only_a_quiet_board_can_be_removed(self):
         self.assertEqual({k: d["removable"] for k, d in self.devices().items()},
                          {"xiao": False, "cc1101": True})
+        self.assertEqual(self.devices()["cc1101"]["last_alive"], self.now - 3600)
         self.assertIn("still sending", webui.board_remove("xiao")[1])
         self.assertEqual(webui.board_remove("../x")[1], "invalid board")
         self.assertEqual(webui.board_remove("nobody")[1], "unknown board")
@@ -85,6 +86,9 @@ class RemoveBoard(unittest.TestCase):
         self.configs({"xiao": 10, "cc1101": 400})
         self.assertEqual({k: d["removable"] for k, d in self.devices().items()},
                          {"xiao": False, "cc1101": True})
+
+        # What the broker keeps is no sign of life.
+        self.assertEqual(self.devices()["cc1101"]["last_alive"], 0)
 
     def test_nothing_is_hidden_when_the_broker_cannot_be_reached(self):
         self.ok = (False, "the MQTT publisher is not running")

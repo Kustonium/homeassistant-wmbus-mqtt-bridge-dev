@@ -3673,7 +3673,7 @@
   // (the bridge case has its own message).
   function boardNoSettings(d) {
     const s = d.settings;
-    return d.via !== "espnow" && (!s || typeof s !== "object" || !s.listen_mode);
+    return !d.removable && d.via !== "espnow" && (!s || typeof s !== "object" || !s.listen_mode);
   }
 
   // grouped: the explanation is shown once above the cards, so the card keeps
@@ -3689,10 +3689,6 @@
     // A board behind an ESP-NOW bridge: chip, listen mode, bridge and link signal
     // from the pulse the bridge publishes for it. withChip=false on the settings
     // tile, which already shows the listen mode.
-    // A board that went quiet can be taken off the lists (replaced, renamed).
-    const removeRow = d.removable
-      ? `<div style="margin-top:10px;"><button class="btn sm danger" data-action="board-remove" data-board="${escapeHtml(name)}">${escapeHtml(t("bs_remove", "Remove board"))}</button></div>`
-      : "";
     const viaLine = (withChip) => {
       if (d.via !== "espnow") return "";
       const pu = d.pulse || {};
@@ -3703,6 +3699,23 @@
       if (Number.isFinite(Number(pu.link_rssi)) && Number(pu.link_rssi) < 0) parts.push(`${escapeHtml(t("bs_link", "link"))} ${Number(pu.link_rssi)} dBm`);
       return `<p class="hint" style="margin:6px 0 0;">${parts.join(" · ")}</p>`;
     };
+    if (d.removable) {
+      // Quiet board: what the add-on has is the last state the broker keeps, not
+      // the current one, and nobody is there to take a setting. So no buttons,
+      // only what was known last - and the way to take it off the lists.
+      const mode = String(((s || {}).listen_mode || {}).value || "");
+      const known = [String((s || {}).radio || (d.config || {}).radio || (d.pulse || {}).chip || ""),
+        mode === "both" ? t("bs_both", "both") : mode.toUpperCase()].filter(Boolean).join(" · ");
+      const since = Number(d.last_alive) > 0
+        ? t("bs_silent_since", "Last heard: {when}.", {when: fmtTime(new Date(Number(d.last_alive) * 1000).toISOString())})
+        : t("bs_silent_start", "Not heard since the add-on started.");
+      return `<div class="card board-tile board-tile-off" style="--c:${color}">
+        ${head(`<span class="pill bad">${escapeHtml(t("silent_label", "silent"))}</span>`)}
+        <p class="hint" style="margin:8px 0 0;">${escapeHtml(since)}${known ? ` ${escapeHtml(t("bs_silent_known", "Last known settings: {settings}.", {settings: known}))}` : ""}</p>
+        <p class="hint" style="margin:8px 0 0;">${escapeHtml(t("bs_silent_note", "The board is switched off, replaced, or sends to another MQTT broker. Its settings can be changed again once it is back."))}</p>
+        <div style="margin-top:10px;"><button class="btn sm danger" data-action="board-remove" data-board="${escapeHtml(name)}">${escapeHtml(t("bs_remove", "Remove board"))}</button></div>
+      </div>`;
+    }
     if ((!s || typeof s !== "object" || !s.listen_mode) && d.via === "espnow") {
       // Behind an ESP-NOW bridge (repeater mode): the board has no MQTT, so it can
       // never announce settings. Saying "rebuild it" would send the user in circles.
@@ -3710,23 +3723,19 @@
         ${head(`<span class="pill muted">${escapeHtml(t("bs_via_espnow", "behind ESP-NOW bridge"))}</span>`)}
         ${viaLine(true)}
         <p class="hint" style="margin:8px 0 0;">${escapeHtml(t("bs_no_settings_espnow", "This board is behind an ESP-NOW bridge and has not sent its settings through it yet (or runs an older repeater firmware). Rebuild the node and the bridge from the current example to change its settings here."))}</p>
-        ${removeRow}
       </div>`;
     }
     if (!s || typeof s !== "object" || !s.listen_mode) {
       return `<div class="card board-tile board-tile-off" style="--c:${color}">
         ${head(`<span class="pill muted">${escapeHtml(t("bs_old_fw", "older firmware"))}</span>`)}
         ${grouped ? "" : `<p class="hint" style="margin:8px 0 0;">${escapeHtml(t("bs_no_settings", "This board does not announce settings (no diag/settings), so the add-on cannot change them. Rebuild it with the current component."))}</p>`}
-        ${removeRow}
       </div>`;
     }
     const lm = s.listen_mode || {};
     const value = String(lm.value || "");
     const unsupported = asArray(lm.unsupported);
     const weak = asArray(lm.weak);
-    let pill = d.removable
-      ? `<span class="pill bad">${escapeHtml(t("silent_label", "silent"))}</span>`
-      : `<span class="pill ok">${escapeHtml(t("bs_online", "online"))}</span>`;
+    let pill = `<span class="pill ok">${escapeHtml(t("bs_online", "online"))}</span>`;
     let note = "";
     if (pending) {
       const ps = s[pending.key || "listen_mode"] || {};
@@ -3791,7 +3800,6 @@
       ${extra}
       ${note ? `<p class="hint" style="margin:6px 0 0;">${escapeHtml(note)}</p>` : ""}
       ${hints.length ? `<p class="hint" style="margin:6px 0 0;">${escapeHtml(hints.join(" "))}</p>` : ""}
-      ${removeRow}
     </div>`;
   }
 

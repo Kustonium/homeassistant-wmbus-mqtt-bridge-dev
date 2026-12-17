@@ -592,6 +592,8 @@ płytkę**: dla sprzętu wymienionego albo przemianowanego. Dotąd taka płytka
 wracała po każdym restarcie, bo broker MQTT pamięta jej ostatnie wiadomości.
 Przycisk kasuje te wiadomości i encje płytki w Home Assistant; liczniki i inne
 płytki zostają. Jeśli płytka znów zacznie nadawać, pojawi się sama.
+Do tego czasu kafelek pokazuje, kiedy płytka była ostatnio słyszana, i jej
+ostatnie znane ustawienia, bez przycisków: nie ma kto przyjąć zmiany.
 
 **Więcej ustawień.** Z aktualnym firmware kafelek przełącza też diagnostykę
 płytki (`diagnostic_mode`), siłę sygnału per licznik (`publish_rssi`), a

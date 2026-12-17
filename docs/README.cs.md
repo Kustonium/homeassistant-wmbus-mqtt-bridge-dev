@@ -559,6 +559,8 @@ desku**, například po výměně nebo přejmenování. Dosud se po každém res
 vracela, protože MQTT broker si pamatuje její poslední zprávy. Tlačítko smaže
 tyto zprávy a entity desky v Home Assistantu; měřiče a ostatní desky zůstanou.
 Pokud deska začne znovu vysílat, objeví se sama.
+Do té doby dlaždice ukazuje, kdy byla deska naposledy slyšena, a její poslední
+známá nastavení, bez tlačítek: změnu nemá kdo přijmout.
 
 **Další nastavení.** S aktuálním firmwarem dlaždice přepíná také diagnostiku
 desky (`diagnostic_mode`), sílu signálu po měřičích (`publish_rssi`) a podle

@@ -593,6 +593,8 @@ board** button, for one you replaced or renamed. Without it the board came back
 after every restart, because the MQTT broker keeps its last messages. The button
 deletes those messages and the board's entities in Home Assistant; meters and
 other boards stay. If the board sends again, it appears again by itself.
+Until then the tile shows when the board was last heard and its last known
+settings, without the buttons: there is no board to take a change.
 
 **More settings.** With current firmware the tile also switches the board's
 diagnostics (`diagnostic_mode`), its signal strength per meter

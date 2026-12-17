@@ -600,6 +600,8 @@ Bisher kam sie nach jedem Neustart wieder, weil der MQTT-Broker ihre letzten
 Nachrichten speichert. Der Knopf löscht diese Nachrichten und die Entitäten der
 Platine in Home Assistant; Zähler und andere Platinen bleiben. Sendet die
 Platine wieder, erscheint sie von selbst.
+Bis dahin zeigt die Kachel, wann die Platine zuletzt gehört wurde, und ihre
+letzten bekannten Einstellungen, ohne Knöpfe: Niemand nimmt eine Änderung an.
 
 **Weitere Einstellungen.** Mit aktueller Firmware schaltet die Kachel auch die
 Diagnose der Platine (`diagnostic_mode`), die Signalstärke je Zähler
