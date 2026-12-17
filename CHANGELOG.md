@@ -1,3 +1,11 @@
+## 1.6.35-dev.576
+
+### Added
+- remove a board that is gone (58eabea)
+
+### Fixed
+- hide the fabrication number in the anonymised report (879a8be)
+
 ## 1.6.35-dev.575
 
 ### Added
