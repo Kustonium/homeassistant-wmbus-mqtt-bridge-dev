@@ -594,6 +594,13 @@ ihn an die Platine, die ihn im Flash speichert und neu startet (etwa 10 s).
 Eine Platine ohne `<platine>/diag/settings` zeigt eine ausgegraute Kachel mit
 dem Grund. Darunter die Diagnose wie bisher.
 
+**Platine entfernen.** Eine Platine, die seit 10 Minuten schweigt, bekommt den
+Knopf **Platine entfernen**, etwa nach einem Austausch oder einer Umbenennung.
+Bisher kam sie nach jedem Neustart wieder, weil der MQTT-Broker ihre letzten
+Nachrichten speichert. Der Knopf löscht diese Nachrichten und die Entitäten der
+Platine in Home Assistant; Zähler und andere Platinen bleiben. Sendet die
+Platine wieder, erscheint sie von selbst.
+
 **Weitere Einstellungen.** Mit aktueller Firmware schaltet die Kachel auch die
 Diagnose der Platine (`diagnostic_mode`), die Signalstärke je Zähler
 (`publish_rssi`) und je nach Chip die RX-Verstärkung und lange Frames (SX1262)

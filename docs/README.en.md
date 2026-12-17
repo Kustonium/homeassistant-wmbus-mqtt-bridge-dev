@@ -588,6 +588,12 @@ the board reports. S1 is greyed out on CC1101 and marked as weaker on SX1262.
 settings (no `<board>/diag/settings`) shows a greyed tile with that reason;
 rebuild it with the current component. Below the tiles, the diagnostics as before.
 
+**Remove board.** A board that has been quiet for 10 minutes gets a **Remove
+board** button, for one you replaced or renamed. Without it the board came back
+after every restart, because the MQTT broker keeps its last messages. The button
+deletes those messages and the board's entities in Home Assistant; meters and
+other boards stay. If the board sends again, it appears again by itself.
+
 **More settings.** With current firmware the tile also switches the board's
 diagnostics (`diagnostic_mode`), its signal strength per meter
 (`publish_rssi`) and, depending on the chip, the RX gain and long frames

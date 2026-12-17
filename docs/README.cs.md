@@ -554,6 +554,12 @@ zatím režim příjmu (T1, C1, oba, S1). Kliknutí ho pošle desce, ta ho ulož
 flash a restartuje se (asi 10 s). Deska bez `<deska>/diag/settings` má šedou
 dlaždici s vysvětlením. Pod dlaždicemi diagnostika jako dosud.
 
+**Odebrat desku.** Deska, která 10 minut mlčí, dostane tlačítko **Odebrat
+desku**, například po výměně nebo přejmenování. Dosud se po každém restartu
+vracela, protože MQTT broker si pamatuje její poslední zprávy. Tlačítko smaže
+tyto zprávy a entity desky v Home Assistantu; měřiče a ostatní desky zůstanou.
+Pokud deska začne znovu vysílat, objeví se sama.
+
 **Další nastavení.** S aktuálním firmwarem dlaždice přepíná také diagnostiku
 desky (`diagnostic_mode`), sílu signálu po měřičích (`publish_rssi`) a podle
 čipu zesílení RX a dlouhé rámce (SX1262) nebo přeplněný éter (SX1276); pod

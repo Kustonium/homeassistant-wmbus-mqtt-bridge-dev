@@ -46,6 +46,7 @@ python3 -m unittest tests/test_esp_yaml.py -v
 python3 -m unittest tests/test_spectrum.py -v
 python3 -m unittest tests/test_board_lights.py -v
 python3 -m unittest tests/test_board_settings.py -v
+python3 -m unittest tests/test_board_remove.py -v
 python3 -m unittest tests/test_mqtt_publisher.py -v
 python3 -m unittest tests/test_publisher_books.py -v
 python3 -m unittest tests/test_esp_books.py -v

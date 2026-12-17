@@ -91,4 +91,20 @@ EOF
 publish_esp_online
 [[ "$(state_of tbeam)" == "ON" ]] || fail "tbeam is back, expected ON, got '$(state_of tbeam)'"
 
+# ── a board removed in the Boards tab: not announced until it pulses again ──
+REMOVED_BOARDS_FILE="${TMP}/removed_boards.tsv"
+printf 'tbeam\t%s\n' "$(( FAKE_NOW + 100 ))" > "${REMOVED_BOARDS_FILE}"
+before="$(grep -c tbeam "${PUBLISHED}")"
+FAKE_NOW=$(( FAKE_NOW + 2000 ))
+publish_esp_online
+[[ "$(grep -c tbeam "${PUBLISHED}")" == "${before}" ]] || fail "a removed board was published again"
+[[ "$(state_of lilygo)" == "OFF" ]] || fail "other boards must still be published"
+
+FAKE_NOW=$(( FAKE_NOW + 120 ))
+printf '{"tbeam": {"_bridge_rx_epoch": %s}}' "$(( FAKE_NOW - 5 ))" > "${STATUS_ESP_HEALTH_FILE}"
+publish_esp_online
+[[ "$(grep -c 'binary_sensor/wmbus_tbeam_online/config' "${PUBLISHED}")" == "2" ]] \
+  || fail "a board that came back must be announced again"
+[[ "$(state_of tbeam)" == "ON" ]] || fail "a board that came back should be ON"
+
 echo "OK: esp online sensor"

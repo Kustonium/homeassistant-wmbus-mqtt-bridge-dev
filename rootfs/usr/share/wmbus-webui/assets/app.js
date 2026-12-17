@@ -3689,6 +3689,10 @@
     // A board behind an ESP-NOW bridge: chip, listen mode, bridge and link signal
     // from the pulse the bridge publishes for it. withChip=false on the settings
     // tile, which already shows the listen mode.
+    // A board that went quiet can be taken off the lists (replaced, renamed).
+    const removeRow = d.removable
+      ? `<div style="margin-top:10px;"><button class="btn sm danger" data-action="board-remove" data-board="${escapeHtml(name)}">${escapeHtml(t("bs_remove", "Remove board"))}</button></div>`
+      : "";
     const viaLine = (withChip) => {
       if (d.via !== "espnow") return "";
       const pu = d.pulse || {};
@@ -3706,19 +3710,23 @@
         ${head(`<span class="pill muted">${escapeHtml(t("bs_via_espnow", "behind ESP-NOW bridge"))}</span>`)}
         ${viaLine(true)}
         <p class="hint" style="margin:8px 0 0;">${escapeHtml(t("bs_no_settings_espnow", "This board is behind an ESP-NOW bridge and has not sent its settings through it yet (or runs an older repeater firmware). Rebuild the node and the bridge from the current example to change its settings here."))}</p>
+        ${removeRow}
       </div>`;
     }
     if (!s || typeof s !== "object" || !s.listen_mode) {
       return `<div class="card board-tile board-tile-off" style="--c:${color}">
         ${head(`<span class="pill muted">${escapeHtml(t("bs_old_fw", "older firmware"))}</span>`)}
         ${grouped ? "" : `<p class="hint" style="margin:8px 0 0;">${escapeHtml(t("bs_no_settings", "This board does not announce settings (no diag/settings), so the add-on cannot change them. Rebuild it with the current component."))}</p>`}
+        ${removeRow}
       </div>`;
     }
     const lm = s.listen_mode || {};
     const value = String(lm.value || "");
     const unsupported = asArray(lm.unsupported);
     const weak = asArray(lm.weak);
-    let pill = `<span class="pill ok">${escapeHtml(t("bs_online", "online"))}</span>`;
+    let pill = d.removable
+      ? `<span class="pill bad">${escapeHtml(t("silent_label", "silent"))}</span>`
+      : `<span class="pill ok">${escapeHtml(t("bs_online", "online"))}</span>`;
     let note = "";
     if (pending) {
       const ps = s[pending.key || "listen_mode"] || {};
@@ -3783,6 +3791,7 @@
       ${extra}
       ${note ? `<p class="hint" style="margin:6px 0 0;">${escapeHtml(note)}</p>` : ""}
       ${hints.length ? `<p class="hint" style="margin:6px 0 0;">${escapeHtml(hints.join(" "))}</p>` : ""}
+      ${removeRow}
     </div>`;
   }
 
@@ -7438,6 +7447,19 @@
       state.re = null;
       loadRadioEnv(true);
       render();
+      return;
+    }
+
+    if (action === "board-remove") {
+      const board = target.dataset.board || "";
+      if (!board || !window.confirm(t("bs_remove_confirm", "Remove board {board}? Its messages kept on the MQTT broker and its entities in Home Assistant are deleted. Meters and other boards stay. If the board sends again, it comes back by itself.", {board}))) return;
+      try {
+        await postApi("remove-board", {board});
+        toast(t("bs_removed", "Board {board} removed.", {board}));
+        await fetchData(currentLang());
+      } catch (error) {
+        toast(error.message, true);
+      }
       return;
     }
 
