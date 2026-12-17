@@ -1,3 +1,11 @@
+## 1.6.35-dev.577
+
+### Added
+- remove a board that is gone (58eabea)
+
+### Fixed
+- a quiet board no longer looks like a running one (cf12e3f)
+
 ## 1.6.35-dev.576
 
 ### Added
