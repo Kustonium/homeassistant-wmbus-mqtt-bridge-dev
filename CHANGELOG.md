@@ -1,3 +1,8 @@
+## 1.6.36-dev.579
+
+### Added
+- CC1101 boards can scan (11c6c6e)
+
 ## 1.6.36-dev
 
 ### Changed
