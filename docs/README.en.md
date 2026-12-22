@@ -149,7 +149,7 @@ Available in **5 languages** (EN/PL/DE/CS/SK) — switcher in the top-right corn
 | **RECEIVING / SEARCH** | Detected candidates + configured-on-air; add/remove meters and filter displayed values here. |
 | **LOGS / ESP LOGS** | Runtime events and ESP receiver diagnostics. **Export (anonymised)** in each section head downloads that log with meter numbers replaced by 99000001, 99000002, … (also inside frame hex) and keys, serial numbers, IP/MAC addresses and network names masked; read it before you share it. |
 | **RADIO** | How busy the air around your boards is against the same hour on earlier days of the same kind. |
-| **SPECTRUM ANALYZER** | Sweeps the 868 MHz band with a board that has `spectrum_scanner: true` (SX1262, LR1121): spectrum, waterfall, transmitters found and their offset from the wM-Bus channel; for a meter far off its channel, the YAML to receive it. Inactive while no board has the scanner. |
+| **SPECTRUM ANALYZER** | Sweeps the 868 MHz band with a board that has `spectrum_scanner: true` (SX1262, LR1121, CC1101): spectrum, waterfall, transmitters found and their offset from the wM-Bus channel; for a meter far off its channel, the YAML to receive it. Inactive while no board has the scanner. |
 | **BOARDS** | A tile per board with the settings it lets the add-on change (listen mode, diagnostics), four status lights and the diagnostics of each board. |
 | **BOARD YAML** | Builds the ESPHome configuration for a new receiver board from the component's own presets, or only the radio part for your own (DIY) board. |
 | **SETTINGS / ABOUT** | Active configuration, info. |
@@ -521,14 +521,15 @@ reception changes.
 
 ### Spectrum analyzer tab (SPECTRUM ANALYZER)
 
-A board with an SX1262 or LR1121 radio can sweep the 868 MHz band instead of
-receiving and show which frequencies are busy. It finds meters that send off
+A board with an SX1262, LR1121 or CC1101 radio can sweep the 868 MHz band
+instead of receiving and show which frequencies are busy. It finds meters that send off
 their channel, which a normal receiver never hears.
 
 - Turn it on in the board's YAML (`wmbus_radio: spectrum_scanner: true`) and
   install it. Without such a board the tab stays inactive and says which of your
-  boards could do it (CC1101 and SX1276 cannot). The firmware with the scanner
-  is in preparation.
+  boards could do it (SX1276 cannot; CC1101 needs an ESP component newer than
+  1.44). On a CC1101 the filter is 58 kHz instead of 29.3, so transmitters look
+  wider.
 - Pick the board, the range (whole band, T1/C1 or S1/T2) and the time (1, 5 or
   15 minutes), then **Start scan**. While it scans, that board receives no
   frames; the others receive as usual. When the time is up it goes back to

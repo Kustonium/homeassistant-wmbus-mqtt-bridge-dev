@@ -1,5 +1,8 @@
 ## 1.6.36-dev
 
+### Changed
+- Spectrum analyzer: the CC1101 is now listed as a radio that can scan (it needs an ESP component newer than 1.44, with a 58 kHz filter, so transmitters look wider). The tab no longer calls it impossible, and the docs no longer say the scanner firmware is in preparation, since it ships in ESP 1.44.
+
 <!-- PROMOTE-CHANGELOG-REQUIRED: replace this placeholder with release notes before promoting. -->
 
 ## 1.6.35-dev.577
