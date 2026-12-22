@@ -149,7 +149,7 @@ Dostupné v **5 jazycích** (EN/PL/DE/CS/SK) — přepínač vpravo nahoře.
 | **PŘÍJEM / HLEDÁNÍ** | Detekovaní kandidáti + nakonfigurované „v éteru"; zde přidáš/odebereš měřiče a filtruješ zobrazené hodnoty. |
 | **LOGY / ESP LOGY** | Runtime události a diagnostika ESP přijímačů. **Export (anonymizovaný)** v záhlaví každé sekce stáhne tento log s čísly měřičů nahrazenými 99000001, 99000002, … (i v hex rámců) a se zakrytými klíči, sériovými čísly, adresami IP/MAC a názvy sítí; před sdílením si ho přečti. |
 | **ÉTER** | Jak rušný je éter kolem tvých desek ve srovnání se stejnou hodinou v dřívějších dnech stejného druhu. |
-| **ANALYZÁTOR SPEKTRA** | Projíždí pásmo 868 MHz deskou se `spectrum_scanner: true` (SX1262, LR1121): spektrum, vodopád, nalezené vysílače a jejich odchylka od kanálu wM-Bus; pro měřič daleko od kanálu YAML pro jeho příjem. Neaktivní, dokud žádná deska nemá skener. |
+| **ANALYZÁTOR SPEKTRA** | Projíždí pásmo 868 MHz deskou se `spectrum_scanner: true` (SX1262, LR1121, CC1101): spektrum, vodopád, nalezené vysílače a jejich odchylka od kanálu wM-Bus; pro měřič daleko od kanálu YAML pro jeho příjem. Neaktivní, dokud žádná deska nemá skener. |
 | **DESKY** | Dlaždice každé desky s nastaveními, která doplněk smí měnit (režim příjmu, diagnostika), čtyři stavové kontrolky a diagnostika každé desky. |
 | **YAML DESKY** | Sestaví konfiguraci ESPHome pro novou přijímací desku ze šablon komponenty, nebo jen rádiovou část pro vlastní desku (DIY). |
 | **NASTAVENÍ / O PROJEKTU** | Aktivní konfigurace, info. |
@@ -496,13 +496,14 @@ Bez něj zbytek záložky funguje a tabulka ukazuje `diagnostic_mode` každé de
 
 ### Záložka Analyzátor spektra (ANALYZÁTOR SPEKTRA)
 
-Deska s rádiem SX1262 nebo LR1121 může místo příjmu projíždět pásmo 868 MHz a
+Deska s rádiem SX1262, LR1121 nebo CC1101 může místo příjmu projíždět pásmo 868 MHz a
 ukázat, které frekvence jsou obsazené. Najdeš tak měřiče vysílající mimo svůj
 kanál, které běžný přijímač nikdy neslyší.
 
 - Zapni ho v YAML desky (`wmbus_radio: spectrum_scanner: true`) a nahraj. Bez
-  takové desky je záložka neaktivní a uvádí, které z tvých desek to umí (CC1101
-  a SX1276 ne). Firmware se skenerem je v přípravě.
+  takové desky je záložka neaktivní a uvádí, které z tvých desek to umí (SX1276
+  ne; CC1101 potřebuje komponentu ESP novější než 1.44). Na CC1101 má filtr
+  58 kHz místo 29,3, takže vysílače vypadají širší.
 - Vyber desku, rozsah (celé pásmo, T1/C1 nebo S1/T2) a dobu (1, 5 nebo
   15 minut), pak **Spustit sken**. Během skenu tato deska nepřijímá rámce;
   ostatní přijímají normálně. Po uplynutí doby se sama vrátí k běžnému příjmu.

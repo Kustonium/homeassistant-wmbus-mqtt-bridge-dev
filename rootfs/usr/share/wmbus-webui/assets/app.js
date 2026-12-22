@@ -6446,12 +6446,13 @@
     const colors = flowColors();
     const boards = asArray(x.boards);
     const titleCard = `<div class="card"><h2>${escapeHtml(t("sa_title", "Spectrum analyzer"))}</h2>
-      <p class="hint">${escapeHtml(t("sa_intro", "A board with an SX1262 or LR1121 radio can sweep the 868 MHz band and show which frequencies are busy. It finds meters that send off their channel, which a normal receiver never hears."))}</p></div>`;
+      <p class="hint">${escapeHtml(t("sa_intro", "A board with an SX1262, LR1121 or CC1101 radio can sweep the 868 MHz band and show which frequencies are busy. It finds meters that send off their channel, which a normal receiver never hears."))}</p></div>`;
     const usable = boards.filter(b => b.available);
     if (!usable.length) {
       const chipNote = (radio) => {
         const r = String(radio || "").toUpperCase();
-        if (r === "CC1101" || r === "SX1276") return t("sa_chip_no", "not possible with this radio");
+        if (r === "SX1276") return t("sa_chip_no", "not possible with this radio");
+        if (r === "CC1101") return t("sa_chip_newer", "possible with an ESP component newer than 1.44: scanner not turned on");
         if (r === "SX1262" || r === "LR1121") return t("sa_chip_off", "possible: scanner not turned on");
         return t("sa_chip_unknown", "radio not known yet");
       };
@@ -6460,7 +6461,7 @@
           <td>${escapeHtml(b.radio || "—")}</td><td class="hint">${escapeHtml(chipNote(b.radio))}</td></tr>`).join("")}</tbody></table>` : "";
       return `<div class="sa-page">${titleCard}<div class="card">
         <p><span class="pill muted">${escapeHtml(t("sa_inactive", "Inactive"))}</span></p>
-        <p class="hint">${escapeHtml(t("sa_inactive_hint", "No board has the scanner turned on. Add it to the YAML of an SX1262 or LR1121 board and install it:"))}</p>
+        <p class="hint">${escapeHtml(t("sa_inactive_hint", "No board has the scanner turned on. Add it to the YAML of an SX1262, LR1121 or CC1101 board and install it:"))}</p>
         <pre class="code">wmbus_radio:
   spectrum_scanner: true</pre>
         <p class="hint">${escapeHtml(t("sa_inactive_note", "While it scans, that board receives no frames; the other boards receive as usual. After the scan it goes back to normal reception by itself."))}</p>

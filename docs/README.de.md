@@ -150,7 +150,7 @@ Verfügbar in **5 Sprachen** (EN/PL/DE/CS/SK) — Umschalter oben rechts.
 | **EMPFANG / SUCHE** | Erkannte Kandidaten + konfigurierte „on air"; hier Zähler hinzufügen/entfernen und angezeigte Werte filtern. |
 | **LOGS / ESP-LOGS** | Runtime-Ereignisse und ESP-Empfänger-Diagnose. **Export (anonymisiert)** im Kopf jedes Abschnitts lädt dieses Log herunter: Zählernummern durch 99000001, 99000002, … ersetzt (auch im Frame-Hex), Schlüssel, Seriennummern, IP-/MAC-Adressen und Netzwerknamen unkenntlich; vor dem Teilen bitte durchlesen. |
 | **FUNK** | Wie belebt die Funkumgebung um deine Platinen ist, verglichen mit derselben Stunde an früheren Tagen derselben Art. |
-| **SPEKTRUMANALYSATOR** | Tastet das 868-MHz-Band mit einer Platine mit `spectrum_scanner: true` ab (SX1262, LR1121): Spektrum, Wasserfall, gefundene Sender und ihre Abweichung vom wM-Bus-Kanal; für einen Zähler weit neben seinem Kanal das YAML, um ihn zu empfangen. Inaktiv, solange keine Platine den Scanner hat. |
+| **SPEKTRUMANALYSATOR** | Tastet das 868-MHz-Band mit einer Platine mit `spectrum_scanner: true` ab (SX1262, LR1121, CC1101): Spektrum, Wasserfall, gefundene Sender und ihre Abweichung vom wM-Bus-Kanal; für einen Zähler weit neben seinem Kanal das YAML, um ihn zu empfangen. Inaktiv, solange keine Platine den Scanner hat. |
 | **PLATINEN** | Eine Kachel je Platine mit den Einstellungen, die das Add-on ändern darf (Empfangsmodus, Diagnose), vier Statusleuchten und die Diagnose jeder Platine. |
 | **PLATINEN-YAML** | Erstellt die ESPHome-Konfiguration für eine neue Empfängerplatine aus den Vorlagen der Komponente, oder nur den Funkteil für eine eigene Platine (Eigenbau). |
 | **EINSTELLUNGEN / ÜBER** | Aktive Konfiguration, Info. |
@@ -529,14 +529,15 @@ die Tabelle zeigt den `diagnostic_mode` jeder Platine. Die Zählungen liegen 15 
 
 ### Tab Spektrumanalysator (SPEKTRUMANALYSATOR)
 
-Eine Platine mit SX1262- oder LR1121-Funkchip kann statt zu empfangen das
+Eine Platine mit SX1262-, LR1121- oder CC1101-Funkchip kann statt zu empfangen das
 868-MHz-Band abtasten und zeigen, welche Frequenzen belegt sind. So findest du
 Zähler, die neben ihrem Kanal senden und die ein normaler Empfänger nie hört.
 
 - Im YAML der Platine einschalten (`wmbus_radio: spectrum_scanner: true`) und
   installieren. Ohne eine solche Platine bleibt der Tab inaktiv und nennt, welche
-  deiner Platinen es könnten (CC1101 und SX1276 nicht). Die Firmware mit dem
-  Scanner ist in Vorbereitung.
+  deiner Platinen es könnten (SX1276 nicht; CC1101 braucht eine ESP-Komponente
+  neuer als 1.44). Auf einem CC1101 ist der Filter 58 kHz statt 29,3 kHz breit,
+  Sender wirken daher breiter.
 - Platine, Bereich (ganzes Band, T1/C1 oder S1/T2) und Dauer (1, 5 oder
   15 Minuten) wählen, dann **Scan starten**. Während des Scans empfängt diese
   Platine keine Telegramme; die anderen empfangen normal. Danach kehrt sie von

@@ -149,7 +149,7 @@ Dostupné v **5 jazykoch** (EN/PL/DE/CS/SK) — prepínač vpravo hore.
 | **PRÍJEM / HĽADANIE** | Detegovaní kandidáti + nakonfigurované „v éteri"; tu pridáš/odoberieš merače a filtruješ zobrazené hodnoty. |
 | **LOGY / ESP LOGY** | Runtime udalosti a diagnostika ESP prijímačov. **Export (anonymizovaný)** v hlavičke každej sekcie stiahne tento log s číslami meračov nahradenými 99000001, 99000002, … (aj v hex rámcov) a so zakrytými kľúčmi, sériovými číslami, adresami IP/MAC a názvami sietí; pred zdieľaním si ho prečítaj. |
 | **ÉTER** | Aký rušný je éter okolo tvojich dosiek v porovnaní s rovnakou hodinou v skorších dňoch rovnakého druhu. |
-| **ANALYZÁTOR SPEKTRA** | Prechádza pásmo 868 MHz doskou so `spectrum_scanner: true` (SX1262, LR1121): spektrum, vodopád, nájdené vysielače a ich odchýlka od kanála wM-Bus; pre merač ďaleko od kanála YAML na jeho príjem. Neaktívny, kým žiadna doska nemá skener. |
+| **ANALYZÁTOR SPEKTRA** | Prechádza pásmo 868 MHz doskou so `spectrum_scanner: true` (SX1262, LR1121, CC1101): spektrum, vodopád, nájdené vysielače a ich odchýlka od kanála wM-Bus; pre merač ďaleko od kanála YAML na jeho príjem. Neaktívny, kým žiadna doska nemá skener. |
 | **DOSKY** | Dlaždica každej dosky s nastaveniami, ktoré doplnok smie meniť (režim príjmu, diagnostika), štyri stavové kontrolky a diagnostika každej dosky. |
 | **YAML DOSKY** | Zostaví konfiguráciu ESPHome pre novú prijímaciu dosku zo šablón komponentu, alebo len rádiovú časť pre vlastnú dosku (DIY). |
 | **NASTAVENIA / O PROJEKTE** | Aktívna konfigurácia, info. |
@@ -498,13 +498,14 @@ každej dosky. Počty sa držia 15 dní v
 
 ### Záložka Analyzátor spektra (ANALYZÁTOR SPEKTRA)
 
-Doska s rádiom SX1262 alebo LR1121 môže namiesto príjmu prechádzať pásmo
+Doska s rádiom SX1262, LR1121 alebo CC1101 môže namiesto príjmu prechádzať pásmo
 868 MHz a ukázať, ktoré frekvencie sú obsadené. Nájdeš tak merače vysielajúce
 mimo svojho kanála, ktoré bežný prijímač nikdy nepočuje.
 
 - Zapni ho v YAML dosky (`wmbus_radio: spectrum_scanner: true`) a nahraj. Bez
   takej dosky je záložka neaktívna a uvádza, ktoré z tvojich dosiek to vedia
-  (CC1101 a SX1276 nie). Firmware so skenerom je v príprave.
+  (SX1276 nie; CC1101 potrebuje komponent ESP novší ako 1.44). Na CC1101 má
+  filter 58 kHz namiesto 29,3, takže vysielače vyzerajú širšie.
 - Vyber dosku, rozsah (celé pásmo, T1/C1 alebo S1/T2) a čas (1, 5 alebo
   15 minút), potom **Spustiť sken**. Počas skenu táto doska neprijíma rámce;
   ostatné prijímajú normálne. Po uplynutí času sa sama vráti k bežnému príjmu.
