@@ -5,6 +5,10 @@
 
 ## 1.6.36-dev
 
+### Added
+- Board YAML: **Save to ESPHome**. The add-on creates the generated file in the `esphome` folder of Home Assistant, so only **Install** is left. New option `esp_yaml_save_enabled`, **off by default**, in a highlighted block of Settings, linked from the Boards and Board YAML tabs. It never changes or deletes an existing file (it proposes a free name), and lists the entries missing in `secrets.yaml`, reading their names only. Not available in Docker.
+- **New permission:** for this the add-on now declares write access to the Home Assistant configuration folder (`map: homeassistant_config`). Home Assistant cannot grant the `esphome` folder alone or tie the access to an option, so it is there for everyone; with the option off the add-on writes nothing in it.
+
 ### Changed
 - Spectrum analyzer: the CC1101 is now listed as a radio that can scan (it needs an ESP component newer than 1.44, with a 58 kHz filter, so transmitters look wider). The tab no longer calls it impossible, and the docs no longer say the scanner firmware is in preparation, since it ships in ESP 1.44.
 

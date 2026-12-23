@@ -321,6 +321,7 @@ From [`config.yaml`](../config.yaml).
 | `state_prefix` | str | `wmbusmeters` | Value topic prefix |
 | `state_retain` | bool | `false` | Retained state |
 | `verify_ha_entities` | bool | `false` | In HA add-on mode, use the add-on's declared read-only HA Core API access to verify a canary entity. Docker has no Supervisor token, so verification is unavailable there. |
+| `esp_yaml_save_enabled` | bool | `false` | Adds **Save to ESPHome** to the Board YAML tab: the add-on creates a new file in the `esphome` folder of Home Assistant and never changes or deletes an existing one. Not available in Docker. The add-on declares write access to the Home Assistant configuration folder (`map: homeassistant_config`) for this alone; with the option off it writes nothing there. |
 
 Every discovered entity carries an **availability template**: when a field is
 missing from the meter's latest telegram (some meters alternate between short
@@ -555,8 +556,15 @@ their channel, which a normal receiver never hears.
 Builds the ESPHome configuration for a new receiver board. Pick the board, a
 device name, the listen mode, how much diagnostics it sends and the language of
 its log, then **Generate**. Copy the result into ESPHome in Home Assistant (or
-download it), check it and install it. The add-on writes nothing for you.
+download it), check it and install it.
 
+- **Save to ESPHome** (option `esp_yaml_save_enabled`, off by default; a
+  highlighted block in Settings): the add-on creates the file in the `esphome`
+  folder of Home Assistant, so the board appears in ESPHome and only **Install**
+  is left. It never changes or deletes an existing file: if the name is taken, it
+  proposes a free one. It then lists the entries missing in `secrets.yaml`; it
+  reads their names only. Not for an own (DIY) board, which is only a radio part,
+  and not in Docker.
 - The boards and every allowed value come from the component itself, from the
   release named on the tab; the generated YAML is pinned to that release, so
   nothing offered can be unknown to the firmware it compiles.

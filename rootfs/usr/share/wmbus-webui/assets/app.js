@@ -193,6 +193,8 @@
     eyForm: null,
     eyResult: null,
     eyBusy: false,
+    // "Save to ESPHome": what the last attempt returned, null = none yet.
+    eySaved: null,
     xdrvNotNda: false,
     // api/drivers/matches: with trial decodes for the Drivers tab, and the
     // id -> driver names map (refreshed once a minute) for the RX pills.
@@ -3818,6 +3820,7 @@
         <span class="hint">${escapeHtml(t("bs_apply_restart", "A change restarts the board (about 10 s)."))}</span></div>
       ${banner}
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;">${sorted.map((d) => boardTile(d, grouped)).join("")}</div>
+      ${boardYamlHint()}
     </section>`;
   }
 
@@ -3829,6 +3832,7 @@
         <section class="section">
           <div class="section-head"><h2>${escapeHtml(t("nav_diagnostics", "Diagnostics"))}</h2></div>
           <div class="empty">${escapeHtml(t("diag_no_devices", "No board has published receive metadata yet. This page needs firmware that publishes the rx topic."))}</div>
+          ${boardYamlHint()}
         </section>`;
     }
     const counts = {ok: 0, warn: 0, alarm: 0, unknown: 0};
@@ -4081,7 +4085,20 @@
     // RX history and its export: for investigating reception, off by default.
     const rxKeys = ["esp_rx_api_enabled", "esp_rx_history_hours", "esp_diag_history_enabled"];
     const rxOpts = opts.filter((s) => rxKeys.includes(s.key));
-    const mainOpts = opts.filter((s) => !s.key.startsWith("mbus_") && !rxKeys.includes(s.key));
+    // "Save to ESPHome" is the one option that lets the add-on write outside its
+    // own folder: a block in its own colour, linked from the Boards and the
+    // Board YAML tabs.
+    const eyKeys = ["esp_yaml_save_enabled"];
+    const eyOpts = opts.filter((s) => eyKeys.includes(s.key));
+    const mainOpts = opts.filter((s) => !s.key.startsWith("mbus_") && !rxKeys.includes(s.key) && !eyKeys.includes(s.key));
+    const eyBlock = eyOpts.length
+      ? `<div id="cfg-esp-yaml-save" class="notice warn" style="margin-top:18px;">
+           <h3 style="margin:0 0 4px;font-size:14px;">💾 ${escapeHtml(t("cfg_eysave_section", "Save board YAML to ESPHome"))}</h3>
+           <p style="font-size:11px;margin:0 0 10px;">${escapeHtml(t("cfg_eysave_section_note", "Adds a Save to ESPHome button to the Board YAML tab. The add-on then creates a new file in the esphome folder of Home Assistant. It never changes or deletes a file that is already there. Off by default, works as soon as you save the options."))}</p>
+           ${eyOpts.map(field).join("")}
+           ${eySaveProblem() ? `<p style="font-size:11px;margin:10px 0 0;">⚠️ ${escapeHtml(eySaveProblem())}</p>` : ""}
+         </div>`
+      : "";
     const rxReason = ((state.data || {}).rx_history || {}).reason || "";
     const rxBlock = rxOpts.length
       ? `<div style="margin-top:18px;border:1px solid var(--border-card);border-radius:8px;padding:12px 14px;background:var(--surface-card-esp);">
@@ -4104,6 +4121,7 @@
         <div class="section-head"><h2>⚙️ ${escapeHtml(t("cfg_title", "Configuration"))}</h2></div>
         <p style="font-size:12px;color:var(--text-soft);margin:0 0 10px;">${escapeHtml(t("cfg_intro", "Edit the add-on options here — the same options as the Home Assistant Configuration tab, with an explanation of each. Core options take effect after an add-on restart."))}</p>
         ${mainOpts.map(field).join("")}
+        ${eyBlock}
         ${rxBlock}
         ${mbusBlock}
         <div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
@@ -6208,10 +6226,12 @@
     try {
       const q = new URLSearchParams();
       for (const [k, v] of Object.entries(state.eyForm)) q.set(k, k === "health" ? (v ? "1" : "0") : String(v || ""));
+      state.eySaved = null;
       const response = await fetch(`api/esp-yaml/generate?${q.toString()}`, {cache: "no-store"});
       const result = await response.json().catch(() => ({}));
       if (!response.ok || result.ok === false) throw new Error(result.message || `HTTP ${response.status}`);
-      state.eyResult = result;
+      // Saving sends the choices this result came from, not the form.
+      state.eyResult = {...result, choices: Object.fromEntries(q)};
     } catch (error) {
       state.eyResult = null;
       toast(error.message, true);
@@ -6219,6 +6239,76 @@
       state.eyBusy = false;
       render();
     }
+  }
+
+  // "Save to ESPHome" (option esp_yaml_save_enabled, off by default).
+  function eySave() {
+    return (state.data || {}).esp_yaml_save || {};
+  }
+
+  // Why saving cannot work on this machine, "" when it can.
+  function eySaveProblem(why = eySave().state) {
+    if (why === "no_access") return t("ey_save_no_access", "The add-on has no access to the Home Assistant folder. Restart the add-on; in Docker saving is not available, use Copy.");
+    if (why === "no_esphome") return t("ey_save_no_esphome", "There is no esphome folder in Home Assistant. Install the ESPHome add-on and open it once, or use Copy.");
+    return "";
+  }
+
+  function eySaveLink() {
+    return `<button class="btn sm" type="button" data-action="goto-yaml-save">⚙️ ${escapeHtml(t("ey_save_goto", "Open the option in Settings"))}</button>`;
+  }
+
+  // Under the Boards tab: the way to a new board, and to the option while it is off.
+  function boardYamlHint() {
+    const off = !eySave().enabled && eySave().state !== "no_access";
+    return `<div class="notice${off ? " warn" : ""}" style="margin-top:12px;">
+        ${escapeHtml(t("bs_new_board", "Adding a new board? The Board YAML tab builds its ESPHome configuration."))}
+        ${off ? escapeHtml(t("ey_save_off", "It can also save the file straight to ESPHome, without copying. This is off by default.")) : ""}
+        <div class="actions" style="margin-top:8px;">
+          <a class="btn sm" href="#esp-yaml">${escapeHtml(t("ey_title", "Board YAML"))}</a>
+          ${off ? eySaveLink() : ""}
+        </div></div>`;
+  }
+
+  async function saveEspYaml() {
+    const r = state.eyResult;
+    if (state.eyBusy || !r || !r.choices) return;
+    state.eyBusy = true;
+    render();
+    let saved;
+    try {
+      const response = await fetch("api/esp-yaml/save", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(r.choices),
+      });
+      saved = await response.json().catch(() => ({}));
+      if (!response.ok || saved.ok !== true) saved = {message: `HTTP ${response.status}`, ...saved, ok: false};
+    } catch (error) {
+      saved = {ok: false, message: error.message};
+    }
+    state.eyBusy = false;
+    // The form may have changed meanwhile: that result is no longer shown.
+    if (state.eyResult === r) state.eySaved = saved;
+    render();
+  }
+
+  function eySavedHtml() {
+    const s = state.eySaved;
+    if (!s) return "";
+    if (s.ok) {
+      const missing = asArray(s.missing_secrets);
+      return `<div class="notice good" style="margin:8px 0;">✅ ${escapeHtml(t("ey_saved", "Saved as {file}. Open ESPHome and press Install on this board.", {file: `esphome/${s.filename}`}))}</div>
+        ${missing.length ? `<div class="notice warn" style="margin:8px 0;">⚠️ ${escapeHtml(t("ey_saved_missing", "Before installing, add these entries in ESPHome under Secrets:"))} ${missing.map(m => `<code>${escapeHtml(m)}</code>`).join(" ")}</div>` : ""}`;
+    }
+    const text = {
+      exists: () => t("ey_save_exists", "{file} is already in ESPHome. Nothing was changed.", {file: s.filename || ""}),
+      disabled: () => t("ey_save_disabled", "Saving is turned off in Settings."),
+      no_access: () => eySaveProblem("no_access"),
+      no_esphome: () => eySaveProblem("no_esphome"),
+      write: () => `${t("ey_save_failed", "Could not write the file. Use Copy.")} ${s.detail || ""}`,
+    }[s.code];
+    return `<div class="notice warn" style="margin:8px 0;">⚠️ ${escapeHtml(text ? text() : (s.message || t("ey_save_failed", "Could not write the file. Use Copy.")))}
+        ${s.code === "exists" && s.suggest ? `<div class="actions" style="margin-top:8px;"><button class="btn sm" data-action="ey-rename" data-name="${escapeHtml(s.suggest)}">${escapeHtml(t("ey_save_use_name", "Use the name {name}", {name: s.suggest}))}</button></div>` : ""}</div>`;
   }
 
   function espYamlPage() {
@@ -6265,17 +6355,24 @@
           ${Object.entries(chip.module_options || {}).map(([name, meta]) => field(name, name, moduleSel(name, meta))).join("")}
         </div>` : "";
     const r = state.eyResult;
+    const save = eySave();
+    const canSave = Boolean(save.enabled) && save.state === "ok" && r && r.preset !== "custom";
     const result = r ? `<div class="card">
         <p class="hint">${escapeHtml(t("ey_secrets", "Your ESPHome secrets.yaml needs these entries:"))}
           ${(r.secrets || []).map(s => `<code>${escapeHtml(s)}</code>`).join(" ")}</p>
         <div class="actions" style="margin:8px 0;">
-          <button class="btn primary" data-action="ey-copy">${escapeHtml(t("ey_copy", "Copy"))}</button>
+          ${canSave ? `<button class="btn primary" data-action="ey-save"${state.eyBusy ? " disabled" : ""}>💾 ${escapeHtml(t("ey_save", "Save to ESPHome"))}</button>` : ""}
+          <button class="btn${canSave ? "" : " primary"}" data-action="ey-copy">${escapeHtml(t("ey_copy", "Copy"))}</button>
           <button class="btn" data-action="ey-download">${escapeHtml(t("ey_download", "Download"))} <code>${escapeHtml(r.filename || "")}</code></button>
         </div>
+        ${eySavedHtml()}
         <textarea readonly spellcheck="false" rows="28" style="width:100%;font-family:var(--mono, monospace);font-size:12px;">${escapeHtml(r.yaml || "")}</textarea>
       </div>` : "";
     return `<div class="card"><h2>${escapeHtml(t("ey_title", "Board YAML"))}</h2>
-        <p class="hint">${escapeHtml(t("ey_intro", "Builds an ESPHome configuration for a new receiver board from the component's own board presets. Copy it into ESPHome in Home Assistant, check it and install it. Nothing is written for you."))}</p>
+        <p class="hint">${escapeHtml(t("ey_intro", "Builds an ESPHome configuration for a new receiver board from the component's own board presets. Copy it into ESPHome in Home Assistant, check it and install it."))}</p>
+        ${!save.enabled && save.state !== "no_access" ? `<div class="notice warn" style="margin:10px 0;">💾 ${escapeHtml(t("ey_save_off", "It can also save the file straight to ESPHome, without copying. This is off by default."))}
+          <div class="actions" style="margin-top:8px;">${eySaveLink()}</div></div>` : ""}
+        ${save.enabled && eySaveProblem() ? `<div class="notice warn" style="margin:10px 0;">⚠️ ${escapeHtml(eySaveProblem())}</div>` : ""}
         <p class="hint">${escapeHtml(t("ey_pinned", "The YAML uses component version {tag}, the one these presets come from.", {tag: x.tag || "?"}))}</p>
         <div class="form-grid">
           ${field("preset", t("ey_board", "Board"), presetSel)}
@@ -6837,6 +6934,25 @@
 
     if (action === "ey-generate") {
       await generateEspYaml();
+      return;
+    }
+    if (action === "ey-save") {
+      await saveEspYaml();
+      return;
+    }
+    if (action === "ey-rename") {
+      if (!state.eyForm || !target.dataset.name) return;
+      state.eyForm.devicename = target.dataset.name;
+      await generateEspYaml();
+      return;
+    }
+    if (action === "goto-yaml-save") {
+      location.hash = "#settings";
+      // The hashchange handler draws the page first.
+      window.setTimeout(() => {
+        const box = document.getElementById("cfg-esp-yaml-save");
+        if (box) box.scrollIntoView({behavior: "smooth", block: "center"});
+      }, 150);
       return;
     }
     if (action === "ey-copy") {
@@ -7953,6 +8069,7 @@
       state.eyForm[key] = el.type === "checkbox" ? el.checked : el.value;
     }
     state.eyResult = null;
+    state.eySaved = null;
     if (event.type === "change") render();
   }
   document.addEventListener("change", eyFieldChanged);
