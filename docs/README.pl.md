@@ -579,8 +579,9 @@ sprawdź i wgraj.
 - **Długie ramki (`long_gfsk_packets`)**, tylko dla płytek z SX1262: włącz je
   tylko dla liczników wysyłających ponad ~150 bajtów, np. trójfazowego licznika
   prądu. Puste zostawia wartość z zestawu.
-- **Własna płytka (składak)** na końcu listy płytek jest dla dowolnego ESP32 z
-  podłączonym modułem radiowym. W polu **Twoja płytka ESP32** wpisz kawałek nazwy
+- Nie ma Twojej płytki wśród gotowych zestawów? Ostatnia pozycja listy, **Inna
+  płytka ESP32 + moduł radiowy**, jest dla dowolnego ESP32 z podłączonym modułem
+  radiowym. W polu **Twoja płytka ESP32** wpisz kawałek nazwy
   i wybierz płytkę z listy samego ESPHome (ponad 500 płytek z ESP32, S2, S3, C3,
   C5 albo C6), wpisz piny, do których podłączone jest radio, a dostaniesz całą
   konfigurację; można ją też zapisać do ESPHome. Lista nie mówi nic o pinach

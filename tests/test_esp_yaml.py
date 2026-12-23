@@ -302,6 +302,17 @@ class BoardListTest(unittest.TestCase):
         self.assertIn("Apache License", (esp_yaml.BOARDS_DIR / "LICENSE").read_text(encoding="utf-8"))
         self.assertIn("esphome/device-builder", (ROOT / "THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8"))
 
+    def test_the_board_field_tells_about_the_list(self):
+        sys.path.insert(0, str(ROOT / "rootfs/usr/bin"))
+        import i18n
+        for lang in i18n.I18N:
+            for key in ("ey_custom_list", "ey_board_missing"):
+                self.assertIn("{n}", i18n.I18N[lang][key], f"{lang} {key}")
+            # The docs name the entry the way the page does.
+            entry = i18n.I18N[lang]["ey_custom_list"].split(" - ")[0]
+            docs = (ROOT / f"docs/README.{lang}.md").read_text(encoding="utf-8")
+            self.assertIn(f"**{entry}**", " ".join(docs.split()), lang)
+
     def test_every_chip_gives_a_whole_configuration(self):
         for chip in esp_yaml.catalog()["custom"]:
             with self.subTest(chip=chip):

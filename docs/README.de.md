@@ -591,8 +591,9 @@ herunterladen), prüfen und installieren.
 - **Lange Telegramme (`long_gfsk_packets`)**, nur für SX1262-Platinen: nur für
   Zähler einschalten, die mehr als ~150 Byte senden, z. B. ein dreiphasiger
   Stromzähler. Leer behält den Wert der Vorlage.
-- **Eigene Platine (Eigenbau)** am Ende der Platinenliste ist für jeden ESP32 mit
-  angeschlossenem Funkmodul. Unter **Deine ESP32-Platine** einen Teil des Namens
+- Deine Platine ist nicht unter den fertigen Sets? Der letzte Eintrag der Liste,
+  **Andere ESP32-Platine + Funkmodul**, ist für jeden ESP32 mit angeschlossenem
+  Funkmodul. Unter **Deine ESP32-Platine** einen Teil des Namens
   eingeben und aus der Liste von ESPHome wählen (über 500 Platinen mit ESP32, S2,
   S3, C3, C5 oder C6), die Pins des Funkmoduls eintragen, und es entsteht eine
   vollständige Konfiguration, die sich auch in ESPHome speichern lässt. Die Liste
