@@ -585,6 +585,11 @@ sprawdź i wgraj.
   bazę w ESPHome (New device: płytka, Wi-Fi, API, OTA), wpisz piny, do których
   podłączony jest moduł radiowy, wklej wynik na koniec tego YAML i naciśnij
   **Validate**: ESPHome sprawdzi piny względem Twojego ESP32.
+  Wybierz **układ ESP32** (ESP32, ESP32-S3, ESP32-C3), a dodatek od razu sprawdzi
+  piny: ⛔ pin, który nie zadziała (nie istnieje, zajęty przez pamięć flash, tylko
+  wejście tam, gdzie radio potrzebuje wyjścia), ⚠️ pin, który może działać, ale
+  trzeba uważać (odczytywany przy starcie, USB, wgrywanie, dodatkowa pamięć).
+  Niczego to nie blokuje, a jak naprawdę idą przewody, dodatek nie wie.
 
 ### Zakładka Płytki (dawniej Diagnostyka)
 

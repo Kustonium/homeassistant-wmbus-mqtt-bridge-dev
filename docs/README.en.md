@@ -587,6 +587,11 @@ download it), check it and install it.
   in ESPHome first (New device: board, Wi-Fi, API, OTA), type in the pins your
   radio module is wired to, paste the result at the end of that YAML and press
   **Validate**: ESPHome checks the pins against your ESP32.
+  Choose the **ESP32 type** (ESP32, ESP32-S3, ESP32-C3) and the add-on checks the
+  pins at once: ⛔ a pin that cannot work (does not exist, used by the flash
+  memory, input only where the radio needs an output), ⚠️ one that can work but
+  needs care (read at start, USB, programming, extra memory). It never blocks the
+  result and cannot know how the wires really go.
 
 ### Boards tab (formerly Diagnostics)
 

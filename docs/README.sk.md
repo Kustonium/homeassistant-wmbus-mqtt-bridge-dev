@@ -559,6 +559,11 @@ nahraj.
   šablóne zvoleného rádiového čipu. Najprv vytvor základ v ESPHome (New device:
   doska, Wi-Fi, API, OTA), zadaj piny rádiového modulu, vlož výsledok na koniec
   toho YAML a stlač **Validate**: ESPHome skontroluje piny voči tvojmu ESP32.
+  Vyber **typ ESP32** (ESP32, ESP32-S3, ESP32-C3) a doplnok piny hneď skontroluje:
+  ⛔ pin, ktorý nebude fungovať (neexistuje, obsadený pamäťou flash, len vstup tam,
+  kde rádio potrebuje výstup), ⚠️ pin, ktorý fungovať môže, ale pozor (číta sa pri
+  štarte, USB, nahrávanie, prídavná pamäť). Nič neblokuje a nevie, kam drôty
+  naozaj vedú.
 
 ### Záložka Dosky (predtým Diagnostika)
 

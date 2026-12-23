@@ -191,7 +191,8 @@ def catalog(component_dir: Path | None = None) -> dict:
         questions[name] = q
     return {"ok": True, "tag": tag, "source": manifest.get("source"),
             "presets": presets, "options": questions,
-            "custom": custom_catalog(manifest)}
+            "custom": custom_catalog(manifest),
+            "esp_types": [{"id": k, "name": v["name"]} for k, v in ESP_TYPES.items()]}
 
 
 # ── text editing helpers ────────────────────────────────────────────────────
@@ -385,7 +386,8 @@ def generate(choices: dict, component_dir: Path | None = None) -> dict:
 # plainest wiring of that chip - and every pin the user enters replaces the
 # template's. Which pins a chip needs is read from the presets too: a pin that
 # every preset of the chip sets is required, one that only some set is optional.
-# ESPHome's "Validate" then checks the pins themselves (flash pins, input-only).
+# With the ESP32 type chosen, check_pins() says which pins cannot work or need
+# care; ESPHome's "Validate" has the last word.
 
 CUSTOM_PRESET = "custom"
 SPI_PINS = ("clk_pin", "mosi_pin", "miso_pin")
@@ -399,6 +401,49 @@ MODULE_OPTIONS = {
     "SX1262": ("has_tcxo", "dio2_rf_switch", "tcxo_voltage"),
     "LR1121": ("tcxo_voltage",),
 }
+
+# What an ESP32 can do with a pin, per chip (Espressif datasheets; ESPHome's own
+# Validate uses the same facts). Only these three: they are what people wire a
+# radio module to. Two kinds of result, see PIN_BAD: a pin that cannot work, and
+# one that often does but may surprise (our own presets use a few of those).
+#   missing  no such pin          input   input only, asked to be an output
+#   flash    wired to the flash   boot    read at power-on (strapping)
+#   usb      USB data lines       uart    programming and log (UART0)
+#   psram    taken on modules with (octal) PSRAM
+ESP_TYPES = {
+    "esp32": {"name": "ESP32", "max": 39, "missing": {24, 28, 29, 30, 31},
+              "flash": set(range(6, 12)), "input": set(range(34, 40)),
+              "boot": {0, 2, 5, 12, 15}, "uart": {1, 3}, "psram": {16, 17}},
+    "esp32s3": {"name": "ESP32-S3", "max": 48, "missing": set(range(22, 26)),
+                "flash": set(range(26, 33)), "boot": {0, 3, 45, 46},
+                "usb": {19, 20}, "psram": set(range(33, 38))},
+    "esp32c3": {"name": "ESP32-C3", "max": 21, "flash": set(range(11, 18)),
+                "boot": {2, 8, 9}, "usb": {18, 19}},
+}
+PIN_BAD = ("missing", "flash", "input")
+# Pins the radio drives; the ESP32 only reads them. All others are outputs.
+INPUT_PIN_KEYS = {"miso_pin", "busy_pin", "irq_pin", "gdo0_pin", "gdo2_pin"}
+
+
+def check_pins(esp_type: str, pins: dict[str, str]) -> list[dict]:
+    """Remarks on the pins of a hand-wired radio, the ones that cannot work
+    first. Advice only: the builder may know better, so nothing is refused."""
+    esp = ESP_TYPES[esp_type]
+    out = []
+    for key, value in pins.items():
+        gpio = int(value.removeprefix("GPIO"))
+        if gpio > esp["max"] or gpio in esp.get("missing", ()):
+            code = "missing"
+        elif gpio in esp["flash"]:
+            code = "flash"
+        elif gpio in esp.get("input", ()) and key not in INPUT_PIN_KEYS:
+            code = "input"
+        else:
+            code = next((c for c in ("boot", "usb", "uart", "psram") if gpio in esp.get(c, ())), "")
+        if code:
+            out.append({"key": key, "gpio": gpio, "code": code, "bad": code in PIN_BAD})
+    return sorted(out, key=lambda w: not w["bad"])
+
 
 PIN_KEY_RE = re.compile(r"^  ([a-z0-9_]+_pin):(.*)$")
 
@@ -516,6 +561,9 @@ def _generate_snippet(choices: dict, manifest: dict, tag: str) -> dict:
     chips = custom_catalog(manifest)
     if chip not in chips:
         raise GeneratorError(f"radio_type: {chip!r} is not one of {', '.join(chips)}")
+    esp_type = str(choices.get("esp_type") or "").strip().lower()
+    if esp_type and esp_type not in ESP_TYPES:
+        raise GeneratorError(f"esp_type: {esp_type!r} is not one of {', '.join(ESP_TYPES)}")
     info = chips[chip]
     template = next(p for p in manifest["presets"] if p["id"] == info["template"])
     text = template["yaml"]
@@ -586,7 +634,11 @@ def _generate_snippet(choices: dict, manifest: dict, tag: str) -> dict:
     out = "\n".join(header + lines).rstrip("\n") + "\n"
     return {"ok": True, "tag": tag, "yaml": out, "secrets": _secrets(lines),
             "filename": f"wmbus-{chip.lower()}-snippet.yaml", "preset": CUSTOM_PRESET,
-            "snippet": True}
+            "snippet": True,
+            # None = no ESP32 type chosen, so nothing was checked.
+            "pin_check": {"esp": ESP_TYPES[esp_type]["name"],
+                          "warnings": check_pins(esp_type, {k: v for v, k in used.items()})}
+            if esp_type else None}
 
 
 # ── save to ESPHome ──────────────────────────────────────────────────────────

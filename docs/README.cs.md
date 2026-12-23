@@ -555,6 +555,11 @@ Výsledek zkopíruj do ESPHome v Home Assistantu (nebo stáhni), zkontroluj a na
   šabloně zvoleného rádiového čipu. Nejdřív vytvoř základ v ESPHome (New device:
   deska, Wi-Fi, API, OTA), zadej piny rádiového modulu, vlož výsledek na konec
   toho YAML a stiskni **Validate**: ESPHome zkontroluje piny vůči tvému ESP32.
+  Vyber **typ ESP32** (ESP32, ESP32-S3, ESP32-C3) a doplněk piny hned zkontroluje:
+  ⛔ pin, který nebude fungovat (neexistuje, obsazen pamětí flash, jen vstup tam,
+  kde rádio potřebuje výstup), ⚠️ pin, který fungovat může, ale pozor (čte se při
+  startu, USB, nahrávání, přídavná paměť). Nic neblokuje a neví, kam dráty
+  opravdu vedou.
 
 ### Záložka Desky (dříve Diagnostika)
 

@@ -597,6 +597,11 @@ herunterladen), prüfen und installieren.
   ESPHome die Basis anlegen (New device: Board, WLAN, API, OTA), die Pins des
   Funkmoduls eintragen, das Ergebnis am Ende dieses YAML einfügen und
   **Validate** drücken: ESPHome prüft die Pins für deinen ESP32.
+  Mit gewähltem **ESP32-Typ** (ESP32, ESP32-S3, ESP32-C3) prüft das Add-on die
+  Pins sofort: ⛔ ein Pin, der nicht gehen kann (gibt es nicht, vom Flash-Speicher
+  belegt, nur Eingang, wo das Funkmodul einen Ausgang braucht), ⚠️ einer, der
+  gehen kann, aber Vorsicht braucht (beim Start gelesen, USB, Flashen,
+  Zusatzspeicher). Es blockiert nichts und weiß nicht, wie die Drähte liegen.
 
 ### Tab Platinen (früher Diagnose)
 

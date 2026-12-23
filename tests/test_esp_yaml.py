@@ -223,6 +223,66 @@ class SnippetTest(unittest.TestCase):
                     esp_yaml.generate({"preset": "custom", "radio_type": chip, **pins, **bad})
 
 
+class PinCheckTest(unittest.TestCase):
+    """Own board: advice on the pins for the chosen ESP32 type."""
+
+    def _codes(self, esp, **pins):
+        return [(w["key"], w["code"], w["bad"]) for w in
+                esp_yaml.check_pins(esp, {k: f"GPIO{v}" for k, v in pins.items()})]
+
+    def test_pins_that_cannot_work(self):
+        for esp, gpio, code in (("esp32", 6, "flash"), ("esp32", 11, "flash"), ("esp32", 24, "missing"),
+                                ("esp32", 40, "missing"), ("esp32s3", 22, "missing"), ("esp32s3", 26, "flash"),
+                                ("esp32s3", 32, "flash"), ("esp32c3", 22, "missing"), ("esp32c3", 11, "flash"),
+                                ("esp32c3", 17, "flash")):
+            with self.subTest(esp=esp, gpio=gpio):
+                self.assertEqual(self._codes(esp, cs_pin=gpio), [("cs_pin", code, True)])
+
+    def test_input_only_matters_for_outputs(self):
+        self.assertEqual(self._codes("esp32", reset_pin=34), [("reset_pin", "input", True)])
+        self.assertEqual(self._codes("esp32", irq_pin=35, miso_pin=36, busy_pin=39, gdo0_pin=34), [])
+
+    def test_care_and_order(self):
+        self.assertEqual(self._codes("esp32", irq_pin=12, clk_pin=6),
+                         [("clk_pin", "flash", True), ("irq_pin", "boot", False)])
+        self.assertEqual(self._codes("esp32c3", irq_pin=18), [("irq_pin", "usb", False)])
+        self.assertEqual(self._codes("esp32", cs_pin=1), [("cs_pin", "uart", False)])
+        self.assertEqual(self._codes("esp32s3", cs_pin=35), [("cs_pin", "psram", False)])
+
+    def test_no_working_preset_is_called_broken(self):
+        manifest, _ = esp_yaml._load(None)
+        checked = 0
+        for p in manifest["presets"]:
+            esp = str(p.get("variant") or "").lower().replace("-", "")
+            self.assertIn(esp, esp_yaml.ESP_TYPES, p["id"])
+            pins = {k: esp_yaml._normalize_gpio(k, esp_yaml._pin_value(p["yaml"], b, k))
+                    for b in ("spi", "wmbus_radio") for k in esp_yaml._pin_keys(p["yaml"], b)}
+            checked += len(pins)
+            self.assertEqual([w for w in esp_yaml.check_pins(esp, pins) if w["bad"]], [], p["id"])
+        self.assertGreater(checked, 30)
+
+    def test_result_and_catalog(self):
+        chip = esp_yaml.catalog()["custom"]["CC1101"]
+        pins = {p["name"]: p["example"] for p in chip["spi_pins"] + chip["pins"]}
+        base = {"preset": "custom", "radio_type": "CC1101", **pins}
+        plain = esp_yaml.generate(base)
+        self.assertIsNone(plain["pin_check"])
+        bad = esp_yaml.generate({**base, "esp_type": "esp32c3", "cs_pin": "GPIO12"})
+        self.assertEqual(bad["pin_check"]["warnings"][0]["code"], "flash")
+        self.assertIn("GPIO12", bad["yaml"])  # advice, not a refusal
+        with self.assertRaises(esp_yaml.GeneratorError):
+            esp_yaml.generate({**base, "esp_type": "esp8266"})
+        self.assertEqual([e["id"] for e in esp_yaml.catalog()["esp_types"]], list(esp_yaml.ESP_TYPES))
+
+    def test_texts_exist_in_every_language(self):
+        import i18n
+        js = (ROOT / "rootfs/usr/share/wmbus-webui/assets/app.js").read_text(encoding="utf-8")
+        keys = set(re.findall(r't\("(ey_(?:pins?|esp)_[a-z_]+)"', js))
+        self.assertGreaterEqual(len(keys), 14)
+        for lang in ("en", "pl", "de", "cs", "sk"):
+            self.assertEqual(keys - set(i18n.I18N[lang]), set(), lang)
+
+
 class SaveTest(unittest.TestCase):
     """"Save to ESPHome": creates a new file only, never touches an existing one."""
 
