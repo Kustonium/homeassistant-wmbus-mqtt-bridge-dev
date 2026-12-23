@@ -151,7 +151,7 @@ Available in **5 languages** (EN/PL/DE/CS/SK) — switcher in the top-right corn
 | **RADIO** | How busy the air around your boards is against the same hour on earlier days of the same kind. |
 | **SPECTRUM ANALYZER** | Sweeps the 868 MHz band with a board that has `spectrum_scanner: true` (SX1262, LR1121, CC1101): spectrum, waterfall, transmitters found and their offset from the wM-Bus channel; for a meter far off its channel, the YAML to receive it. Inactive while no board has the scanner. |
 | **BOARDS** | A tile per board with the settings it lets the add-on change (listen mode, diagnostics), four status lights and the diagnostics of each board. |
-| **BOARD YAML** | Builds the ESPHome configuration for a new receiver board from the component's own presets, or only the radio part for your own (DIY) board. |
+| **BOARD YAML** | Builds the ESPHome configuration for a new receiver board from the component's own presets, or for your own (DIY) board: any ESP32 from ESPHome's list with a radio module. |
 | **SETTINGS / ABOUT** | Active configuration, info. |
 
 ### The RECEPTION column (what the badges mean)
@@ -563,7 +563,7 @@ download it), check it and install it.
   folder of Home Assistant, so the board appears in ESPHome and only **Install**
   is left. It never changes or deletes an existing file: if the name is taken, it
   proposes a free one. It then lists the entries missing in `secrets.yaml`; it
-  reads their names only. Not for an own (DIY) board, which is only a radio part,
+  reads their names only. Not for the radio part alone (an own board without a board from the list)
   and not in Docker. Without an `esphome` folder in Home Assistant (ESPHome on
   another computer, or none) saving is not offered; use **Copy** or **Download**.
 - The boards and every allowed value come from the component itself, from the
@@ -581,12 +581,21 @@ download it), check it and install it.
 - **Long frames (`long_gfsk_packets`)**, offered for SX1262 boards only: turn it
   on only for meters that send more than about 150 bytes, such as a three-phase
   electricity meter. Empty keeps the preset's value.
-- **Own board (DIY)** at the end of the board list is for a board that is not
-  among the presets. It generates only the radio half (MQTT, time, SPI and
-  `wmbus_radio`), built on the preset of the chosen radio chip. Create the base
-  in ESPHome first (New device: board, Wi-Fi, API, OTA), type in the pins your
-  radio module is wired to, paste the result at the end of that YAML and press
-  **Validate**: ESPHome checks the pins against your ESP32.
+- **Own board (DIY)** at the end of the board list is for any ESP32 with a radio
+  module wired to it. In **Your ESP32 board** type a part of the name and pick it
+  from ESPHome's own list (over 500 boards with ESP32, S2, S3, C3, C5 or C6), type
+  in the pins the radio is wired to and you get a whole configuration, which can
+  also be saved to ESPHome. The list says nothing about radio pins, and the
+  boards on it were not tested with this receiver, so press **Validate** first.
+  A weekly check follows ESPHome's list; new boards come with an add-on update.
+- Board not on the list, or a configuration already there? Leave the field empty
+  and you get only the radio half (MQTT, time, SPI and `wmbus_radio`) to paste at
+  the end of that YAML.
+- **Pin check**: ⛔ a pin that cannot work (does not exist, used by the flash
+  memory, input only where the radio needs an output), ⚠️ one that can work but
+  needs care (read at start, USB, programming, extra memory). It never blocks the
+  result and cannot know how the wires really go. Without a board, choose the
+  **ESP32 type** to get it.
 
 ### Boards tab (formerly Diagnostics)
 

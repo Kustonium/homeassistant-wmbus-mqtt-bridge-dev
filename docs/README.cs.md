@@ -533,8 +533,8 @@ Výsledek zkopíruj do ESPHome v Home Assistantu (nebo stáhni), zkontroluj a na
   zvýrazněný blok v Nastavení): doplněk vytvoří soubor ve složce `esphome` v Home
   Assistantu, deska se objeví v ESPHome a zbývá jen **Install**. Existující soubor
   nikdy nezmění ani nesmaže: když je název obsazený, navrhne volný. Pak vypíše
-  položky, které chybí v `secrets.yaml`; čte jen jejich názvy. Neplatí pro vlastní
-  desku (jen rádiová část) ani pro Docker.
+  položky, které chybí v `secrets.yaml`; čte jen jejich názvy. Neplatí pro samotnou rádiovou část (vlastní deska bez desky ze seznamu) ani
+  pro Docker.
   Bez složky `esphome` v Home Assistantu (ESPHome na jiném počítači nebo žádné)
   se ukládání nenabízí; použij **Kopírovat** nebo **Stáhnout**.
 - Desky a všechny povolené hodnoty pocházejí ze samotné komponenty, z verze
@@ -550,11 +550,19 @@ Výsledek zkopíruj do ESPHome v Home Assistantu (nebo stáhni), zkontroluj a na
 - **Dlouhé rámce (`long_gfsk_packets`)**, jen pro desky s SX1262: zapni jen pro
   měřiče, které posílají více než ~150 bajtů, např. třífázový elektroměr. Prázdné
   ponechá hodnotu z předlohy.
-- **Vlastní deska (DIY)** na konci seznamu desek je pro desku mimo šablony.
-  Vytvoří jen rádiovou část (MQTT, čas, SPI a `wmbus_radio`), postavenou na
-  šabloně zvoleného rádiového čipu. Nejdřív vytvoř základ v ESPHome (New device:
-  deska, Wi-Fi, API, OTA), zadej piny rádiového modulu, vlož výsledek na konec
-  toho YAML a stiskni **Validate**: ESPHome zkontroluje piny vůči tvému ESP32.
+- **Vlastní deska (DIY)** na konci seznamu desek je pro libovolný ESP32 s
+  připojeným rádiovým modulem. Do pole **Tvoje deska ESP32** napiš část názvu a
+  vyber desku ze seznamu ESPHome (přes 500 desek s ESP32, S2, S3, C3, C5 nebo C6),
+  zadej piny rádia a dostaneš celou konfiguraci, kterou lze i uložit do ESPHome.
+  Seznam neříká nic o pinech rádia a desky z něj nebyly s tímto přijímačem
+  vyzkoušeny, takže nejdřív stiskni **Validate**. Seznam se kontroluje každý
+  týden; nové desky přijdou s aktualizací doplňku.
+- Deska v seznamu není, nebo už konfiguraci máš? Nech pole prázdné a dostaneš jen
+  rádiovou část (MQTT, čas, SPI a `wmbus_radio`) k vložení na konec toho YAML.
+- **Kontrola pinů**: ⛔ pin, který nebude fungovat (neexistuje, obsazen pamětí
+  flash, jen vstup tam, kde rádio potřebuje výstup), ⚠️ pin, který fungovat může,
+  ale pozor (čte se při startu, USB, nahrávání, přídavná paměť). Nic neblokuje a
+  neví, kam dráty opravdu vedou. Bez desky ze seznamu vyber **typ ESP32**.
 
 ### Záložka Desky (dříve Diagnostika)
 

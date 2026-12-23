@@ -27,6 +27,8 @@
 
 ### Added
 - Board YAML: **Save to ESPHome**. The add-on creates the generated file in the `esphome` folder of Home Assistant, so only **Install** is left. New option `esp_yaml_save_enabled`, **off by default**, in a highlighted block of Settings, linked from the Boards and Board YAML tabs. It never changes or deletes an existing file (it proposes a free name), and lists the entries missing in `secrets.yaml`, reading their names only. Not available in Docker. Without an `esphome` folder in Home Assistant (ESPHome on another computer, or none) the option is not advertised and the message points to Copy and Download.
+- Board YAML, own board (DIY): pick your ESP32 from ESPHome's own list (517 boards with ESP32, S2, S3, C3, C5 or C6), enter the pins of the radio module and get a **whole** configuration, which can also be saved to ESPHome. Before, only the radio part was built. The list comes from ESPHome Device Builder (The ESPHome Authors, Apache 2.0), is checked weekly, and does not know radio pins; the boards were not tested with this receiver.
+- Board YAML, own board: the generator checks the pins: which cannot work, and which can but need care. Advice only, the YAML is generated either way.
 - **New permission:** for this the add-on now declares write access to the Home Assistant configuration folder (`map: homeassistant_config`). Home Assistant cannot grant the `esphome` folder alone or tie the access to an option, so it is there for everyone; with the option off the add-on writes nothing in it.
 
 ### Changed
