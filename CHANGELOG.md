@@ -1,3 +1,9 @@
+## 1.6.36-dev.584
+
+### Added
+- own board from ESPHome's list of ESP32 boards (b8ecbd8)
+- check the pins of an own (DIY) board (c35d304)
+
 ## 1.6.36-dev.583
 
 ### Added
