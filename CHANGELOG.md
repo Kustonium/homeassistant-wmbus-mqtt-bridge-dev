@@ -1,3 +1,8 @@
+## 1.6.36-dev.585
+
+### Added
+- make the ESP32 board list easy to find (4506ff7)
+
 ## 1.6.36-dev.584
 
 ### Added
