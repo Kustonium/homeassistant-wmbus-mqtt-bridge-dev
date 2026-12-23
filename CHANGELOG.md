@@ -1,3 +1,9 @@
+## 1.6.36-dev.582
+
+### Fixed
+- ask for a restart only when the saved option needs one (8832a01)
+- offer saving to ESPHome only where its folder exists (c7d11f1)
+
 ## 1.6.36-dev.581
 
 ### Added
