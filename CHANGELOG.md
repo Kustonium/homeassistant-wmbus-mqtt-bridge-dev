@@ -1,3 +1,7 @@
+## 1.6.37-dev
+
+<!-- PROMOTE-CHANGELOG-REQUIRED: replace this placeholder with release notes before promoting. -->
+
 ## 1.6.36-dev.585
 
 ### Added
