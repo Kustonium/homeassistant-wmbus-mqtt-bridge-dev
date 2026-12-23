@@ -550,8 +550,9 @@ Výsledek zkopíruj do ESPHome v Home Assistantu (nebo stáhni), zkontroluj a na
 - **Dlouhé rámce (`long_gfsk_packets`)**, jen pro desky s SX1262: zapni jen pro
   měřiče, které posílají více než ~150 bajtů, např. třífázový elektroměr. Prázdné
   ponechá hodnotu z předlohy.
-- **Vlastní deska (DIY)** na konci seznamu desek je pro libovolný ESP32 s
-  připojeným rádiovým modulem. Do pole **Tvoje deska ESP32** napiš část názvu a
+- Tvoje deska není mezi hotovými sestavami? Poslední položka seznamu, **Jiná
+  deska ESP32 + rádiový modul**, je pro libovolný ESP32 s připojeným rádiovým
+  modulem. Do pole **Tvoje deska ESP32** napiš část názvu a
   vyber desku ze seznamu ESPHome (přes 500 desek s ESP32, S2, S3, C3, C5 nebo C6),
   zadej piny rádia a dostaneš celou konfiguraci, kterou lze i uložit do ESPHome.
   Seznam neříká nic o pinech rádia a desky z něj nebyly s tímto přijímačem

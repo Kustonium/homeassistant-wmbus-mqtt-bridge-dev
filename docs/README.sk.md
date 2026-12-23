@@ -554,8 +554,9 @@ nahraj.
 - **Dlhé rámce (`long_gfsk_packets`)**, len pre dosky s SX1262: zapni len pre
   merače, ktoré posielajú viac ako ~150 bajtov, napr. trojfázový elektromer.
   Prázdne ponechá hodnotu z predlohy.
-- **Vlastná doska (DIY)** na konci zoznamu dosiek je pre ľubovoľný ESP32 s
-  pripojeným rádiovým modulom. Do poľa **Tvoja doska ESP32** napíš časť názvu a
+- Tvoja doska nie je medzi hotovými zostavami? Posledná položka zoznamu, **Iná
+  doska ESP32 + rádiový modul**, je pre ľubovoľný ESP32 s pripojeným rádiovým
+  modulom. Do poľa **Tvoja doska ESP32** napíš časť názvu a
   vyber dosku zo zoznamu ESPHome (vyše 500 dosiek s ESP32, S2, S3, C3, C5 alebo
   C6), zadaj piny rádia a dostaneš celú konfiguráciu, ktorú možno aj uložiť do
   ESPHome. Zoznam nehovorí nič o pinoch rádia a dosky z neho neboli s týmto

@@ -47,6 +47,7 @@
 - **New permission:** for this the add-on now declares write access to the Home Assistant configuration folder (`map: homeassistant_config`). Home Assistant cannot grant the `esphome` folder alone or tie the access to an option, so it is there for everyone; with the option off the add-on writes nothing in it.
 
 ### Changed
+- Board YAML: the list of over 500 ESP32 boards is easier to find. The last entry of the **Board** field now says that it opens the list, the ready sets have their own heading, and a sentence below the field points to it.
 - Spectrum analyzer: the CC1101 is now listed as a radio that can scan (it needs an ESP component newer than 1.44, with a 58 kHz filter, so transmitters look wider). The tab no longer calls it impossible, and the docs no longer say the scanner firmware is in preparation, since it ships in ESP 1.44.
 
 ### Fixed

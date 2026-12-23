@@ -6383,9 +6383,18 @@
       `<option value="${escapeHtml(String(c))}"${String(c) === String(cur) ? " selected" : ""}>${escapeHtml(String(c))}</option>`).join("")}</select>`;
     const custom = x.custom || {};
     const hasCustom = Object.keys(custom).length > 0;
-    const presetSel = `<select id="ey-preset" data-ey-field="preset">${x.presets.map(p =>
-      `<option value="${escapeHtml(p.id)}"${p.id === f.preset ? " selected" : ""}>${escapeHtml(p.label)}</option>`).join("")}${hasCustom
-      ? `<option value="custom"${f.preset === "custom" ? " selected" : ""}>${escapeHtml(t("ey_custom", "Own board (DIY) - any ESP32 with a radio module"))}</option>` : ""}</select>`;
+    const espBoards = asArray(x.esp_boards);
+    const n = espBoards.length;
+    // The last entry opens ESPHome's board list, so its name has to say so.
+    const customLabel = n
+      ? t("ey_custom_list", "Other ESP32 board + radio module - pick from the list ({n})", {n})
+      : t("ey_custom", "Own board (DIY) - any ESP32 with a radio module");
+    const presetOptions = x.presets.map(p =>
+      `<option value="${escapeHtml(p.id)}"${p.id === f.preset ? " selected" : ""}>${escapeHtml(p.label)}</option>`).join("");
+    const presetSel = `<select id="ey-preset" data-ey-field="preset">${!hasCustom ? presetOptions
+      : `<optgroup label="${escapeHtml(t("ey_group_ready", "Ready sets (radio and pins set)"))}">${presetOptions}</optgroup>
+         <optgroup label="${escapeHtml(t("ey_group_other", "My board is not here"))}"><option value="custom"${f.preset === "custom" ? " selected" : ""}>${escapeHtml(customLabel)}</option></optgroup>`}</select>${hasCustom && n && f.preset !== "custom"
+      ? `<p class="hint">${escapeHtml(t("ey_board_missing", "Your board is not here? Choose the last entry: it opens a list of {n} ESP32 boards from ESPHome.", {n}))}</p>` : ""}`;
     const field = (id, label, input) => `<div class="field"><label for="ey-${id}">${escapeHtml(label)}</label>${input}</div>`;
     const isCustom = f.preset === "custom" && hasCustom;
     const chip = isCustom ? (custom[f.radio_type] || {}) : {};
@@ -6393,7 +6402,6 @@
       `<input id="ey-${p.name}" data-ey-field="${p.name}" maxlength="8" placeholder="${escapeHtml(p.example || "")}" value="${escapeHtml(f[p.name] || "")}">`);
     const moduleSel = (name, meta) => `<select id="ey-${name}" data-ey-field="${name}"><option value="">${escapeHtml(t("ey_default", "default: {value}", {value: String(meta.default)}))}</option>${asArray(meta.choices).map(c =>
       `<option value="${escapeHtml(String(c))}"${String(c) === String(f[name]) ? " selected" : ""}>${escapeHtml(String(c))}</option>`).join("")}</select>`;
-    const espBoards = asArray(x.esp_boards);
     const espBoard = isCustom && f.esp_board ? espBoards.find(b => b[0] === f.esp_board) : null;
     const espName = v => (asArray(x.esp_types).find(e => e.id === v) || {}).name || v;
     // A whole configuration needs a name; the radio part alone does not.
@@ -6447,8 +6455,8 @@
           <div class="actions" style="margin-top:8px;">${eySaveLink()}</div></div>` : ""}
         ${save.enabled && eySaveProblem() ? `<div class="notice warn" style="margin:10px 0;">⚠️ ${escapeHtml(eySaveProblem())}</div>` : ""}
         <p class="hint">${escapeHtml(t("ey_pinned", "The YAML uses component version {tag}, the one these presets come from.", {tag: x.tag || "?"}))}</p>
+        <div style="margin:10px 0;">${field("preset", t("ey_board", "Board"), presetSel)}</div>
         <div class="form-grid">
-          ${field("preset", t("ey_board", "Board"), presetSel)}
           ${!whole ? "" : `${field("devicename", `${t("ey_devicename", "Device name (ESPHome)")} - ${t("ey_devicename_hint", "lowercase letters, digits and -")}`,
             `<input id="ey-devicename" data-ey-field="devicename" maxlength="31" pattern="[a-z0-9][a-z0-9-]*" value="${escapeHtml(f.devicename || "")}">`)}
           ${field("friendly_name", t("ey_friendly_name", "Display name"),

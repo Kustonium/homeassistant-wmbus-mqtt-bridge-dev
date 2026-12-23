@@ -581,8 +581,9 @@ download it), check it and install it.
 - **Long frames (`long_gfsk_packets`)**, offered for SX1262 boards only: turn it
   on only for meters that send more than about 150 bytes, such as a three-phase
   electricity meter. Empty keeps the preset's value.
-- **Own board (DIY)** at the end of the board list is for any ESP32 with a radio
-  module wired to it. In **Your ESP32 board** type a part of the name and pick it
+- Your board is not among the ready sets? The last entry of the board list,
+  **Other ESP32 board + radio module**, is for any ESP32 with a radio module wired
+  to it. In **Your ESP32 board** type a part of the name and pick it
   from ESPHome's own list (over 500 boards with ESP32, S2, S3, C3, C5 or C6), type
   in the pins the radio is wired to and you get a whole configuration, which can
   also be saved to ESPHome. The list says nothing about radio pins, and the
