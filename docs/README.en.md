@@ -564,7 +564,8 @@ download it), check it and install it.
   is left. It never changes or deletes an existing file: if the name is taken, it
   proposes a free one. It then lists the entries missing in `secrets.yaml`; it
   reads their names only. Not for an own (DIY) board, which is only a radio part,
-  and not in Docker.
+  and not in Docker. Without an `esphome` folder in Home Assistant (ESPHome on
+  another computer, or none) saving is not offered; use **Copy** or **Download**.
 - The boards and every allowed value come from the component itself, from the
   release named on the tab; the generated YAML is pinned to that release, so
   nothing offered can be unknown to the firmware it compiles.

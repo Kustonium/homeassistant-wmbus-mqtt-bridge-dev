@@ -574,6 +574,9 @@ herunterladen), prüfen und installieren.
   Name vergeben, schlägt es einen freien vor. Danach nennt es die Einträge, die in
   `secrets.yaml` fehlen; es liest nur ihre Namen. Nicht für eine eigene Platine
   (nur der Funkteil) und nicht unter Docker.
+  Ohne Ordner `esphome` in Home Assistant (ESPHome auf einem anderen Rechner oder
+  gar nicht vorhanden) wird Speichern nicht angeboten; nutze **Kopieren** oder
+  **Herunterladen**.
 - Platinen und alle erlaubten Werte stammen aus der Komponente selbst, aus der
   im Tab genannten Version; das erzeugte YAML ist an diese Version gebunden.
 - WLAN und MQTT bleiben `!secret`-Einträge; der Tab nennt die Namen, die deine

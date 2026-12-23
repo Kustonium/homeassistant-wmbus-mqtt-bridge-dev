@@ -6249,7 +6249,7 @@
   // Why saving cannot work on this machine, "" when it can.
   function eySaveProblem(why = eySave().state) {
     if (why === "no_access") return t("ey_save_no_access", "The add-on has no access to the Home Assistant folder. Restart the add-on; in Docker saving is not available, use Copy.");
-    if (why === "no_esphome") return t("ey_save_no_esphome", "There is no esphome folder in Home Assistant. Install the ESPHome add-on and open it once, or use Copy.");
+    if (why === "no_esphome") return t("ey_save_no_esphome", "No ESPHome folder found in Home Assistant, so saving will not work here. If your ESPHome runs elsewhere, use Copy or Download. If you have just installed it in Home Assistant, start it once.");
     return "";
   }
 
@@ -6257,9 +6257,11 @@
     return `<button class="btn sm" type="button" data-action="goto-yaml-save">⚙️ ${escapeHtml(t("ey_save_goto", "Open the option in Settings"))}</button>`;
   }
 
-  // Under the Boards tab: the way to a new board, and to the option while it is off.
+  // Under the Boards tab: the way to a new board, and to the option while it is
+  // off. Only where saving can work: without an ESPHome folder in Home Assistant
+  // (ESPHome elsewhere, or none) the option is not advertised.
   function boardYamlHint() {
-    const off = !eySave().enabled && eySave().state !== "no_access";
+    const off = !eySave().enabled && eySave().state === "ok";
     return `<div class="notice${off ? " warn" : ""}" style="margin-top:12px;">
         ${escapeHtml(t("bs_new_board", "Adding a new board? The Board YAML tab builds its ESPHome configuration."))}
         ${off ? escapeHtml(t("ey_save_off", "It can also save the file straight to ESPHome, without copying. This is off by default.")) : ""}
@@ -6297,7 +6299,7 @@
     if (!s) return "";
     if (s.ok) {
       const missing = asArray(s.missing_secrets);
-      return `<div class="notice good" style="margin:8px 0;">✅ ${escapeHtml(t("ey_saved", "Saved as {file}. Open ESPHome and press Install on this board.", {file: `esphome/${s.filename}`}))}</div>
+      return `<div class="notice good" style="margin:8px 0;">✅ ${escapeHtml(t("ey_saved", "Saved in the Home Assistant configuration folder as {file}. If you use ESPHome in Home Assistant, open it and press Install on this board.", {file: `esphome/${s.filename}`}))}</div>
         ${missing.length ? `<div class="notice warn" style="margin:8px 0;">⚠️ ${escapeHtml(t("ey_saved_missing", "Before installing, add these entries in ESPHome under Secrets:"))} ${missing.map(m => `<code>${escapeHtml(m)}</code>`).join(" ")}</div>` : ""}`;
     }
     const text = {
@@ -6370,7 +6372,7 @@
       </div>` : "";
     return `<div class="card"><h2>${escapeHtml(t("ey_title", "Board YAML"))}</h2>
         <p class="hint">${escapeHtml(t("ey_intro", "Builds an ESPHome configuration for a new receiver board from the component's own board presets. Copy it into ESPHome in Home Assistant, check it and install it."))}</p>
-        ${!save.enabled && save.state !== "no_access" ? `<div class="notice warn" style="margin:10px 0;">💾 ${escapeHtml(t("ey_save_off", "It can also save the file straight to ESPHome, without copying. This is off by default."))}
+        ${!save.enabled && save.state === "ok" ? `<div class="notice warn" style="margin:10px 0;">💾 ${escapeHtml(t("ey_save_off", "It can also save the file straight to ESPHome, without copying. This is off by default."))}
           <div class="actions" style="margin-top:8px;">${eySaveLink()}</div></div>` : ""}
         ${save.enabled && eySaveProblem() ? `<div class="notice warn" style="margin:10px 0;">⚠️ ${escapeHtml(eySaveProblem())}</div>` : ""}
         <p class="hint">${escapeHtml(t("ey_pinned", "The YAML uses component version {tag}, the one these presets come from.", {tag: x.tag || "?"}))}</p>
