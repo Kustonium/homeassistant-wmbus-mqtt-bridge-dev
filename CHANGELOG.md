@@ -1,3 +1,11 @@
+## 1.6.36-dev.581
+
+### Added
+- save the board YAML straight to ESPHome (cebaa02)
+
+### Fixed
+- offer saving to ESPHome only where its folder exists (c7d11f1)
+
 ## 1.6.36-dev.580
 
 ### Added
