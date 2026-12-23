@@ -536,8 +536,8 @@ Zähler, die neben ihrem Kanal senden und die ein normaler Empfänger nie hört.
 
 - Im YAML der Platine einschalten (`wmbus_radio: spectrum_scanner: true`) und
   installieren. Ohne eine solche Platine bleibt der Tab inaktiv und nennt, welche
-  deiner Platinen es könnten (SX1276 nicht; CC1101 braucht eine ESP-Komponente
-  neuer als 1.44). Auf einem CC1101 ist der Filter 58 kHz statt 29,3 kHz breit,
+  deiner Platinen es könnten (SX1276 nicht; CC1101 braucht ESP-Komponente 1.45
+  oder neuer). Auf einem CC1101 ist der Filter 58 kHz statt 29,3 kHz breit,
   Sender wirken daher breiter.
 - Platine, Bereich (ganzes Band, T1/C1 oder S1/T2) und Dauer (1, 5 oder
   15 Minuten) wählen, dann **Scan starten**. Während des Scans empfängt diese

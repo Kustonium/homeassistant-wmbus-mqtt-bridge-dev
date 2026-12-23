@@ -1,5 +1,8 @@
 ## 1.6.37-dev
 
+### Changed
+- Spectrum analyzer: the tab and the docs now say that a CC1101 needs ESP component **1.45 or newer** (it said "newer than 1.44", from before that release).
+
 <!-- PROMOTE-CHANGELOG-REQUIRED: replace this placeholder with release notes before promoting. -->
 
 ## 1.6.36-dev.585
