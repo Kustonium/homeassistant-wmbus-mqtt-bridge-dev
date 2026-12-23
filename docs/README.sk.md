@@ -538,6 +538,8 @@ nahraj.
   súbor nikdy nezmení ani nezmaže: keď je názov obsadený, navrhne voľný. Potom
   vypíše položky, ktoré chýbajú v `secrets.yaml`; číta len ich názvy. Neplatí pre
   vlastnú dosku (len rádiová časť) ani pre Docker.
+  Bez priečinka `esphome` v Home Assistante (ESPHome na inom počítači alebo žiadne)
+  sa ukladanie neponúka; použi **Kopírovať** alebo **Stiahnuť**.
 - Dosky a všetky povolené hodnoty pochádzajú zo samotného komponentu, z verzie
   uvedenej v záložke; vytvorený YAML je na túto verziu pripnutý.
 - Wi-Fi a MQTT zostávajú položkami `!secret`; záložka uvádza názvy, ktoré

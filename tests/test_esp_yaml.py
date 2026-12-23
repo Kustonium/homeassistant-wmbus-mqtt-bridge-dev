@@ -328,6 +328,11 @@ class SaveOptionTest(unittest.TestCase):
                 self.assertEqual((code, payload["code"]), (403, "disabled"))
                 save.assert_not_called()
 
+    def test_the_option_is_advertised_only_where_saving_can_work(self):
+        js = (ROOT / "rootfs/usr/share/wmbus-webui/assets/app.js").read_text(encoding="utf-8")
+        self.assertIn('const off = !eySave().enabled && eySave().state === "ok";', js)
+        self.assertIn('${!save.enabled && save.state === "ok" ?', js)
+
     def test_texts_exist_in_every_language(self):
         import i18n
         js = (ROOT / "rootfs/usr/share/wmbus-webui/assets/app.js").read_text(encoding="utf-8")

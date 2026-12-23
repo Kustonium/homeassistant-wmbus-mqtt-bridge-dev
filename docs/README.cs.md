@@ -535,6 +535,8 @@ Výsledek zkopíruj do ESPHome v Home Assistantu (nebo stáhni), zkontroluj a na
   nikdy nezmění ani nesmaže: když je název obsazený, navrhne volný. Pak vypíše
   položky, které chybí v `secrets.yaml`; čte jen jejich názvy. Neplatí pro vlastní
   desku (jen rádiová část) ani pro Docker.
+  Bez složky `esphome` v Home Assistantu (ESPHome na jiném počítači nebo žádné)
+  se ukládání nenabízí; použij **Kopírovat** nebo **Stáhnout**.
 - Desky a všechny povolené hodnoty pocházejí ze samotné komponenty, z verze
   uvedené v záložce; vytvořený YAML je na tuto verzi připnutý.
 - Wi-Fi a MQTT zůstávají položkami `!secret`; záložka uvádí názvy, které

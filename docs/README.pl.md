@@ -561,6 +561,8 @@ sprawdź i wgraj.
   nie zmienia ani nie usuwa istniejącego pliku: gdy nazwa jest zajęta, proponuje
   wolną. Potem wypisuje, czego brakuje w `secrets.yaml`; czyta z niego same nazwy.
   Nie dotyczy własnej płytki (składaka), bo to tylko część radiowa, ani Dockera.
+  Bez folderu `esphome` w Home Assistant (ESPHome na innym komputerze albo brak
+  ESPHome) dodatek nie proponuje zapisu; zostają **Kopiuj** i **Pobierz**.
 - Płytki i każda dozwolona wartość pochodzą z samego komponentu, z wydania
   podanego w zakładce; wygenerowany YAML jest przypięty do tego wydania, więc
   nic, co zakładka proponuje, nie może być nieznane firmware, które go skompiluje.
