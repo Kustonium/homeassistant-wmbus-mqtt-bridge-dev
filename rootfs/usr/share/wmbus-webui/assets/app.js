@@ -7058,7 +7058,7 @@
           poll_interval: value("mbus_poll_interval"),
           donotprobe_all: document.getElementById("mbus_donotprobe_all")?.checked ? "true" : "false",
         });
-        toast(result.message || t("saved", "Saved"));
+        toast(t("saved", "Saved"));
         await loadMbus(true);
         // Applying a wired change no longer needs an add-on restart. bridge.sh
         // runs stop_mbus_instance/start_mbus_instance inside its restart-on-exit
@@ -7232,7 +7232,7 @@
           poll_interval: state.mbus?.poll_interval || "15m",
           donotprobe_all: state.mbus?.donotprobe_all ? "true" : "false",
         });
-        toast(result.message || t("saved", "Saved"));
+        toast(t("saved", "Saved"));
         await loadMbus(true);
         if (state.mbus?.enabled) triggerSoftReload();
       } catch (error) {
@@ -7324,7 +7324,7 @@
           donotprobe_all: state.mbus?.donotprobe_all ? "true" : "false",
           mbus_enabled: on ? "true" : "false",
         });
-        toast(result.message || t("saved", "Saved"));
+        toast(t("saved", "Saved"));
         await loadMbus(true);
         // Unconditionally: this is the switch itself. start_mbus_instance()
         // consults mbus_enabled on every loop pass, so the reload starts the
@@ -7702,7 +7702,10 @@
         const res = await postApi("save-config", configPayload());
         state.configEdits = {};
         await fetchData(currentLang());
-        toast(res.message || t("cfg_saved", "Options saved. Restart to apply."));
+        // res.message is English, for the event log; the screen has its own texts.
+        toast(res.restart === false
+          ? t("cfg_saved_live", "Options saved. No restart needed for this change.")
+          : t("cfg_saved", "Options saved. Restart the add-on to apply."));
       } catch (error) {
         toast(error.message, true);
       }

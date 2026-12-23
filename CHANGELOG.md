@@ -26,6 +26,9 @@
 ### Changed
 - Spectrum analyzer: the CC1101 is now listed as a radio that can scan (it needs an ESP component newer than 1.44, with a 58 kHz filter, so transmitters look wider). The tab no longer calls it impossible, and the docs no longer say the scanner firmware is in preparation, since it ships in ESP 1.44.
 
+### Fixed
+- Settings: after saving, the message asks for a restart only when the change needs one, and it is shown in the language of the page. The same in the M-Bus tab, where changes never needed a restart.
+
 <!-- PROMOTE-CHANGELOG-REQUIRED: replace this placeholder with release notes before promoting. -->
 
 ## 1.6.35-dev.577

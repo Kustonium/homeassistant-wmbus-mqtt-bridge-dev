@@ -345,5 +345,34 @@ class SaveOptionTest(unittest.TestCase):
                           (ROOT / "translations" / f"{lang}.yaml").read_text(encoding="utf-8"))
 
 
+class SaveMessageTest(unittest.TestCase):
+    """The Settings form asks for a restart only when the change needs one."""
+
+    def _needs(self, **changes):
+        import webui
+        with mock.patch.object(webui, "read_options", return_value={}), \
+                mock.patch.object(webui, "CONFIG_YAML_PATH", ROOT / "config.yaml"):
+            values = {s["key"]: str(s["value"]) for s in webui.config_options_spec()}
+            self.assertTrue(webui.LIVE_OPTIONS <= set(values))
+            return webui.config_restart_needed({**values, **changes})
+
+    def test_only_a_real_change_of_a_core_option_asks_for_a_restart(self):
+        self.assertFalse(self._needs())  # the form sends every option back
+        for key in ("esp_yaml_save_enabled", "esp_rx_api_enabled", "mbus_tab_visible"):
+            self.assertFalse(self._needs(**{key: "true"}), key)
+        self.assertTrue(self._needs(raw_topic="other/+/telegram"))
+        self.assertTrue(self._needs(external_mqtt_password="x"))
+        self.assertTrue(self._needs(esp_yaml_save_enabled="true", loglevel="debug"))
+
+    def test_live_options_are_not_read_by_the_bridge(self):
+        import webui
+        scripts = [p for p in (ROOT / "rootfs/usr/bin").rglob("*.sh")]
+        self.assertTrue(scripts)
+        for p in scripts:
+            text = p.read_text(encoding="utf-8")
+            for key in webui.LIVE_OPTIONS:
+                self.assertNotIn(f"'.{key}'", text, p.name)
+
+
 if __name__ == "__main__":
     unittest.main()
