@@ -6,8 +6,10 @@ to the manifest's tag and the health block never duplicates a sensor."""
 import os
 import re
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 BIN = ROOT / "rootfs" / "usr" / "bin"
@@ -219,6 +221,123 @@ class SnippetTest(unittest.TestCase):
             with self.subTest(bad=bad):
                 with self.assertRaises(esp_yaml.GeneratorError):
                     esp_yaml.generate({"preset": "custom", "radio_type": chip, **pins, **bad})
+
+
+class SaveTest(unittest.TestCase):
+    """"Save to ESPHome": creates a new file only, never touches an existing one."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.ha = Path(self.tmp.name)
+        self.esphome = self.ha / "esphome"
+        self.preset = esp_yaml.catalog()["presets"][0]["id"]
+
+    def _save(self, **extra):
+        return esp_yaml.save({"preset": self.preset, "devicename": "new-board", **extra},
+                             ha_config=self.ha)
+
+    def _code(self, **extra):
+        with self.assertRaises(esp_yaml.SaveError) as ctx:
+            self._save(**extra)
+        return ctx.exception
+
+    def test_state_and_missing_folders(self):
+        self.assertEqual(esp_yaml.save_state(self.ha / "none"), "no_access")
+        self.assertEqual(esp_yaml.save_state(self.ha), "no_esphome")
+        self.assertEqual(self._code().code, "no_esphome")
+        self.assertFalse(self.esphome.exists())  # never created by the add-on
+        self.esphome.mkdir()
+        self.assertEqual(esp_yaml.save_state(self.ha), "ok")
+
+    def test_writes_exactly_the_generated_yaml(self):
+        self.esphome.mkdir()
+        r = self._save()
+        self.assertEqual(r["filename"], "new-board.yaml")
+        want = esp_yaml.generate({"preset": self.preset, "devicename": "new-board"})["yaml"]
+        self.assertEqual((self.esphome / "new-board.yaml").read_bytes(), want.encode("utf-8"))
+        self.assertEqual([p.name for p in self.esphome.iterdir()], ["new-board.yaml"])
+
+    def test_existing_file_is_untouched_and_a_free_name_offered(self):
+        self.esphome.mkdir()
+        mine = self.esphome / "new-board.yaml"
+        mine.write_text("mine", encoding="utf-8")
+        (self.esphome / "new-board-2.yml").write_text("mine too", encoding="utf-8")
+        err = self._code()
+        self.assertEqual((err.code, err.extra["suggest"]), ("exists", "new-board-3"))
+        self.assertEqual(mine.read_text(encoding="utf-8"), "mine")
+        self.assertEqual(self._save(devicename=err.extra["suggest"])["filename"], "new-board-3.yaml")
+
+    def test_a_file_appearing_after_the_check_is_not_overwritten(self):
+        self.esphome.mkdir()
+        mine = self.esphome / "new-board.yaml"
+        mine.write_text("mine", encoding="utf-8")
+        with mock.patch.object(esp_yaml, "_taken", side_effect=[False, False]):
+            self.assertEqual(self._code().code, "exists")
+        self.assertEqual(mine.read_text(encoding="utf-8"), "mine")
+
+    def test_the_longest_name_gets_a_valid_suggestion(self):
+        self.esphome.mkdir()
+        name = "a" * 31
+        self._save(devicename=name)
+        self.assertRegex(self._code(devicename=name).extra["suggest"], esp_yaml.NAME_RE)
+
+    def test_a_name_cannot_leave_the_folder(self):
+        self.esphome.mkdir()
+        for bad in ("../configuration", "a/b", "..", "secrets.yaml"):
+            with self.subTest(bad=bad), self.assertRaises(esp_yaml.GeneratorError):
+                self._save(devicename=bad)
+        self.assertEqual(list(self.esphome.iterdir()), [])
+
+    def test_own_board_snippet_is_not_saved(self):
+        self.esphome.mkdir()
+        self.assertEqual(self._code(preset="custom").code, "custom")
+
+    def test_missing_secrets_by_name_without_values(self):
+        self.esphome.mkdir()
+        needed = self._save()["missing_secrets"]
+        self.assertTrue(needed)
+        lines = "".join(f'{n}: "hidden-value"\n' for n in needed[1:])
+        (self.esphome / "secrets.yaml").write_text(lines + f"# {needed[0]}: x\n", encoding="utf-8")
+        r = self._save(devicename="second")
+        self.assertEqual(r["missing_secrets"], needed[:1])
+        self.assertNotIn("hidden-value", repr(r))
+
+    def test_secrets_included_from_home_assistant(self):
+        self.esphome.mkdir()
+        needed = self._save()["missing_secrets"]
+        (self.esphome / "secrets.yaml").write_text("<<: !include ../secrets.yaml\n", encoding="utf-8")
+        (self.ha / "secrets.yaml").write_text("".join(f"{n}: x\n" for n in needed), encoding="utf-8")
+        self.assertEqual(self._save(devicename="second")["missing_secrets"], [])
+
+
+class SaveOptionTest(unittest.TestCase):
+    """The option gates the endpoint and is off by default."""
+
+    def test_off_by_default_and_declared(self):
+        cfg = (ROOT / "config.yaml").read_text(encoding="utf-8")
+        self.assertIn("  esp_yaml_save_enabled: false", cfg)
+        self.assertIn("  esp_yaml_save_enabled: bool", cfg)
+
+    def test_endpoint_writes_nothing_while_off(self):
+        import webui
+        for opts in ({}, {"esp_yaml_save_enabled": False}, {"esp_yaml_save_enabled": "false"}):
+            with self.subTest(opts=opts), mock.patch.object(webui, "read_options", return_value=opts), \
+                    mock.patch.object(webui._ey, "save") as save:
+                code, payload = webui.esp_yaml_save({"preset": "x"})
+                self.assertEqual((code, payload["code"]), (403, "disabled"))
+                save.assert_not_called()
+
+    def test_texts_exist_in_every_language(self):
+        import i18n
+        js = (ROOT / "rootfs/usr/share/wmbus-webui/assets/app.js").read_text(encoding="utf-8")
+        keys = set(re.findall(r't\("((?:ey_sav|cfg_eysave|bs_new_board)[a-z_]*)"', js))
+        keys.add("cfg_desc_esp_yaml_save_enabled")
+        self.assertGreater(len(keys), 12)
+        for lang in ("en", "pl", "de", "cs", "sk"):
+            self.assertEqual(keys - set(i18n.I18N[lang]), set(), lang)
+            self.assertIn("  esp_yaml_save_enabled:",
+                          (ROOT / "translations" / f"{lang}.yaml").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

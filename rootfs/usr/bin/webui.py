@@ -944,6 +944,28 @@ def custom_drivers_enabled() -> bool:
     return bool(isinstance(opts, dict) and opts.get("custom_drivers_enabled"))
 
 
+def esp_yaml_save_enabled() -> bool:
+    opts = read_options()
+    return bool(isinstance(opts, dict) and opts.get("esp_yaml_save_enabled") is True)
+
+
+def esp_yaml_save(choices: dict) -> tuple[int, dict]:
+    """"Save to ESPHome" (#esp-yaml): the only place the add-on writes into the
+    Home Assistant folder. With the option off nothing there is touched."""
+    if not esp_yaml_save_enabled():
+        return 403, {"ok": False, "code": "disabled"}
+    try:
+        result = _ey.save(choices)
+    except _ey.SaveError as exc:
+        return (409 if exc.code == "exists" else 400), {"ok": False, "code": exc.code, **exc.extra}
+    except _ey.GeneratorError as exc:
+        return 400, {"ok": False, "message": str(exc)}
+    except (OSError, ValueError) as exc:
+        return 500, {"ok": False, "message": f"generator unavailable: {exc}"}
+    webui_add_event("ok", f"Board YAML saved to ESPHome: esphome/{result['filename']}")
+    return 200, result
+
+
 def _meter_driver(m: dict) -> str:
     driver = str(m.get("type") or "auto")
     if driver == "other":
@@ -5728,6 +5750,9 @@ def frontend_payload(lang: str = DEFAULT_LANG, include_i18n: bool = True) -> dic
         "mbus_tab_visible": bool((read_options() or {}).get("mbus_tab_visible")),
         # The Drivers tab, the same way: shown only with the option on.
         "custom_drivers_enabled": custom_drivers_enabled(),
+        # "Save to ESPHome" of the Board YAML tab: the option, and whether the
+        # ESPHome folder is there (ok / no_access / no_esphome).
+        "esp_yaml_save": {"enabled": esp_yaml_save_enabled(), "state": _ey.save_state()},
         # Accepted external drivers, offered in the driver picker.
         "external_drivers": accepted_external_drivers(),
         # Vendor formats the add-on decodes itself, offered there as well.
@@ -5914,6 +5939,10 @@ class Handler(BaseHTTPRequestHandler):
                 (params.get('nda') or ['true'])[0].strip().lower() not in ('false', '0', 'no', 'off'),
             )
             self._send_json(200 if ok else 400, payload)
+            return
+        if path.endswith('/api/esp-yaml/save'):
+            code, payload = esp_yaml_save({k: (v[0] if v else '') for k, v in params.items()})
+            self._send_json(code, payload)
             return
         if path.endswith('/api/drivers/delete'):
             ok, payload = drivers_delete((params.get('name') or [''])[0])
@@ -6415,7 +6444,8 @@ class Handler(BaseHTTPRequestHandler):
             payload = external_driver_matches(decode)
             self._send_json(200 if payload.get("ok") else 404, payload)
             return
-        # Board YAML generator (#esp-yaml): read-only, nothing is written.
+        # Board YAML generator (#esp-yaml): these two only read. Saving is the
+        # POST api/esp-yaml/save.
         if path.endswith('/api/esp-yaml/generate'):
             choices = {k: (v[0] if v else '') for k, v in params.items()}
             try:

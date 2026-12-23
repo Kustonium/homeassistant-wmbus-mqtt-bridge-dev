@@ -13,9 +13,14 @@ Generation edits the preset text line by line instead of parsing and dumping
 YAML: a round trip through a YAML library would drop the comments, reorder keys
 and break ESPHome tags such as !secret.
 
-Nothing is written to disk and no secret value is ever filled in: Wi-Fi and MQTT
-stay `!secret` references, listed in the response so the user knows which
-entries their ESPHome secrets.yaml needs.
+No secret value is ever filled in: Wi-Fi and MQTT stay `!secret` references,
+listed in the response so the user knows which entries their ESPHome
+secrets.yaml needs.
+
+generate() writes nothing. save() is the one function that does, behind the
+add-on option esp_yaml_save_enabled: it creates a NEW file in the ESPHome folder
+of Home Assistant and refuses when a file of that name is there.
+Of secrets.yaml it reads the entry names only, never returning a value.
 """
 from __future__ import annotations
 
@@ -582,3 +587,104 @@ def _generate_snippet(choices: dict, manifest: dict, tag: str) -> dict:
     return {"ok": True, "tag": tag, "yaml": out, "secrets": _secrets(lines),
             "filename": f"wmbus-{chip.lower()}-snippet.yaml", "preset": CUSTOM_PRESET,
             "snippet": True}
+
+
+# ── save to ESPHome ──────────────────────────────────────────────────────────
+
+HA_CONFIG_DIR = Path(os.environ.get("WMBUS_HA_CONFIG_DIR", "/homeassistant"))
+SECRET_KEY_RE = re.compile(r"""^(["']?)([A-Za-z0-9_]+)\1\s*:(?:\s|$)""")
+SECRETS_INCLUDE_RE = re.compile(r"^<<\s*:\s*!include\s+[\"']?\.\./secrets\.yaml[\"']?\s*$")
+
+
+class SaveError(ValueError):
+    """The file was not written. `code` is what the WebUI translates."""
+
+    def __init__(self, code: str, **extra):
+        super().__init__(code)
+        self.code = code
+        self.extra = extra
+
+
+def save_state(ha_config: Path | None = None) -> str:
+    """"ok", "no_access" (Docker: no Home Assistant folder) or "no_esphome"."""
+    base = ha_config or HA_CONFIG_DIR
+    if not base.is_dir():
+        return "no_access"
+    return "ok" if (base / "esphome").is_dir() else "no_esphome"
+
+
+def _secret_names(path: Path, parent: Path | None = None) -> set[str]:
+    """Names of the entries in a secrets.yaml, without their values. ESPHome's
+    own default file is one line including Home Assistant's secrets.yaml."""
+    try:
+        lines = path.read_text(encoding="utf-8-sig", errors="replace").splitlines()
+    except OSError:
+        return set()
+    names: set[str] = set()
+    for line in lines:
+        m = SECRET_KEY_RE.match(line)
+        if m:
+            names.add(m.group(2))
+        elif parent is not None and SECRETS_INCLUDE_RE.match(line):
+            names |= _secret_names(parent)
+    return names
+
+
+def _taken(esphome: Path, name: str) -> bool:
+    # A broken symlink does not "exist" but still blocks the name.
+    return any(os.path.lexists(esphome / f"{name}{ext}") for ext in (".yaml", ".yml"))
+
+
+def _free_name(esphome: Path, name: str) -> str:
+    base = re.sub(r"-[0-9]{1,2}$", "", name)
+    for n in range(2, 100):
+        candidate = f"{base[:31 - len(str(n)) - 1].rstrip('-')}-{n}"
+        if not _taken(esphome, candidate):
+            return candidate
+    return ""
+
+
+def save(choices: dict, component_dir: Path | None = None,
+         ha_config: Path | None = None) -> dict:
+    """Generate and create the file. The YAML is built here from the choices, so
+    the browser cannot have arbitrary text written into the folder."""
+    if str(choices.get("preset") or "").strip() == CUSTOM_PRESET:
+        raise SaveError("custom")  # only the radio half: not a config by itself
+    result = generate(choices, component_dir)
+    base = ha_config or HA_CONFIG_DIR
+    state = save_state(base)
+    if state != "ok":
+        raise SaveError(state)
+    esphome = base / "esphome"
+    name = result["filename"][:-len(".yaml")]
+    if not NAME_RE.match(name):
+        raise SaveError("name")
+    if _taken(esphome, name):
+        raise SaveError("exists", filename=result["filename"],
+                        suggest=_free_name(esphome, name))
+    target = esphome / result["filename"]
+    data = result["yaml"].encode("utf-8")
+    try:
+        # O_EXCL: the kernel refuses an existing file, also one that appeared
+        # after the check above.
+        fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
+    except FileExistsError:
+        raise SaveError("exists", filename=result["filename"],
+                        suggest=_free_name(esphome, name)) from None
+    except OSError as exc:
+        raise SaveError("write", detail=exc.strerror or "") from exc
+    try:
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(data)
+            fh.flush()
+            os.fsync(fh.fileno())
+    except OSError as exc:
+        # The file is ours (O_EXCL), so a half-written one can be removed.
+        try:
+            os.unlink(target)
+        except OSError:
+            pass
+        raise SaveError("write", detail=exc.strerror or "") from exc
+    have = _secret_names(esphome / "secrets.yaml", base / "secrets.yaml")
+    return {"ok": True, "filename": result["filename"],
+            "missing_secrets": [s for s in result["secrets"] if s not in have]}

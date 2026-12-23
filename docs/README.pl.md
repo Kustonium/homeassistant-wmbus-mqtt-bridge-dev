@@ -321,6 +321,7 @@ Z [`config.yaml`](../config.yaml).
 | `state_prefix` | str | `wmbusmeters` | Prefix tematu wartości |
 | `state_retain` | bool | `false` | Retained dla stanu |
 | `verify_ha_entities` | bool | `false` | W trybie add-onu HA używa zadeklarowanego dla dodatku dostępu read-only do HA Core API, aby sprawdzić encję kontrolną. Docker nie ma tokenu Supervisora, więc ta weryfikacja jest tam niedostępna. |
+| `esp_yaml_save_enabled` | bool | `false` | Dodaje w zakładce YAML płytki przycisk **Zapisz do ESPHome**: dodatek tworzy nowy plik w folderze `esphome` w Home Assistant i nigdy nie zmienia ani nie usuwa istniejącego. Niedostępne w Dockerze. Tylko do tego dodatek deklaruje prawo zapisu do folderu konfiguracji Home Assistanta (`map: homeassistant_config`); przy wyłączonej opcji niczego tam nie zapisuje. |
 
 Każda encja z Discovery ma **availability template**: gdy w ostatnim telegramie
 licznika brakuje danego pola (niektóre liczniki wysyłają naprzemiennie ramki
@@ -552,8 +553,14 @@ nadające poza swoim kanałem, których zwykły odbiornik nigdy nie słyszy.
 Składa konfigurację ESPHome dla nowej płytki odbiornika. Wybierz płytkę, nazwę
 urządzenia, tryb nasłuchu, ile diagnostyki ma wysyłać i język jej logu, potem
 **Generuj**. Skopiuj wynik do ESPHome w Home Assistant (albo pobierz plik),
-sprawdź i wgraj. Dodatek niczego za Ciebie nie zapisuje.
+sprawdź i wgraj.
 
+- **Zapisz do ESPHome** (opcja `esp_yaml_save_enabled`, domyślnie wyłączona;
+  wyróżniony blok w Ustawieniach): dodatek tworzy plik w folderze `esphome` w Home
+  Assistant, więc płytka pojawia się w ESPHome i zostaje tylko **Install**. Nigdy
+  nie zmienia ani nie usuwa istniejącego pliku: gdy nazwa jest zajęta, proponuje
+  wolną. Potem wypisuje, czego brakuje w `secrets.yaml`; czyta z niego same nazwy.
+  Nie dotyczy własnej płytki (składaka), bo to tylko część radiowa, ani Dockera.
 - Płytki i każda dozwolona wartość pochodzą z samego komponentu, z wydania
   podanego w zakładce; wygenerowany YAML jest przypięty do tego wydania, więc
   nic, co zakładka proponuje, nie może być nieznane firmware, które go skompiluje.

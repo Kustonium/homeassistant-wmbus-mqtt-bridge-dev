@@ -327,6 +327,7 @@ Aus [`config.yaml`](../config.yaml).
 | `state_prefix` | str | `wmbusmeters` | Präfix des Wert-Topics |
 | `state_retain` | bool | `false` | Retained State |
 | `verify_ha_entities` | bool | `false` | Im HA-Add-on-Modus den bereits deklarierten Lesezugriff auf die HA Core API zur Prüfung einer Canary-Entität verwenden. Docker hat kein Supervisor-Token; dort ist die Prüfung nicht verfügbar. |
+| `esp_yaml_save_enabled` | bool | `false` | Fügt im Tab Platinen-YAML **In ESPHome speichern** hinzu: Das Add-on legt eine neue Datei im Ordner `esphome` von Home Assistant an und ändert oder löscht nie eine vorhandene. Unter Docker nicht verfügbar. Nur dafür deklariert das Add-on Schreibzugriff auf den Konfigurationsordner von Home Assistant (`map: homeassistant_config`); bei ausgeschalteter Option schreibt es dort nichts. |
 
 Jede per Discovery angelegte Entität trägt ein **Availability-Template**: fehlt
 ein Feld im letzten Telegramm des Zählers (manche Zähler senden abwechselnd
@@ -564,8 +565,15 @@ Zähler, die neben ihrem Kanal senden und die ein normaler Empfänger nie hört.
 Erstellt die ESPHome-Konfiguration für eine neue Empfängerplatine. Platine,
 Gerätename, Empfangsmodus, Umfang der Diagnose und Sprache des Logs wählen, dann
 **Erzeugen**. Das Ergebnis in ESPHome in Home Assistant kopieren (oder
-herunterladen), prüfen und installieren. Das Add-on speichert nichts für dich.
+herunterladen), prüfen und installieren.
 
+- **In ESPHome speichern** (Option `esp_yaml_save_enabled`, standardmäßig aus;
+  hervorgehobener Block in den Einstellungen): Das Add-on legt die Datei im Ordner
+  `esphome` von Home Assistant an, die Platine erscheint in ESPHome und es bleibt
+  nur **Install**. Eine vorhandene Datei wird nie geändert oder gelöscht: Ist der
+  Name vergeben, schlägt es einen freien vor. Danach nennt es die Einträge, die in
+  `secrets.yaml` fehlen; es liest nur ihre Namen. Nicht für eine eigene Platine
+  (nur der Funkteil) und nicht unter Docker.
 - Platinen und alle erlaubten Werte stammen aus der Komponente selbst, aus der
   im Tab genannten Version; das erzeugte YAML ist an diese Version gebunden.
 - WLAN und MQTT bleiben `!secret`-Einträge; der Tab nennt die Namen, die deine

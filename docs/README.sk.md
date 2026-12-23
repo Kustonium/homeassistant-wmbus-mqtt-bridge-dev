@@ -312,6 +312,7 @@ Z [`config.yaml`](../config.yaml).
 | `state_prefix` | str | `wmbusmeters` | Prefix topicu s hodnotami |
 | `state_retain` | bool | `false` | Retained stav |
 | `verify_ha_entities` | bool | `false` | V režime HA add-onu použije deklarovaný read-only prístup add-onu k HA Core API na overenie testovacej entity. Docker nemá token Supervisora, takže tam overenie nie je dostupné. |
+| `esp_yaml_save_enabled` | bool | `false` | Pridá do záložky YAML dosky **Uložiť do ESPHome**: doplnok vytvorí nový súbor v priečinku `esphome` v Home Assistante a existujúci nikdy nezmení ani nezmaže. V Dockeri nie je dostupné. Len kvôli tomu doplnok deklaruje právo zápisu do konfiguračného priečinka Home Assistanta (`map: homeassistant_config`); pri vypnutej voľbe tam nič nezapisuje. |
 
 Každá entita z Discovery má **availability template**: ak v poslednom telegrame
 merača chýba dané pole (niektoré merače striedajú krátke a plné rámce), entita
@@ -529,8 +530,14 @@ mimo svojho kanála, ktoré bežný prijímač nikdy nepočuje.
 Zostaví konfiguráciu ESPHome pre novú prijímaciu dosku. Vyber dosku, názov
 zariadenia, režim príjmu, rozsah diagnostiky a jazyk logu, potom **Vytvoriť**.
 Výsledok skopíruj do ESPHome v Home Assistante (alebo stiahni), skontroluj a
-nahraj. Doplnok nič neukladá za teba.
+nahraj.
 
+- **Uložiť do ESPHome** (voľba `esp_yaml_save_enabled`, predvolene vypnutá;
+  zvýraznený blok v Nastaveniach): doplnok vytvorí súbor v priečinku `esphome` v
+  Home Assistante, doska sa objaví v ESPHome a zostáva len **Install**. Existujúci
+  súbor nikdy nezmení ani nezmaže: keď je názov obsadený, navrhne voľný. Potom
+  vypíše položky, ktoré chýbajú v `secrets.yaml`; číta len ich názvy. Neplatí pre
+  vlastnú dosku (len rádiová časť) ani pre Docker.
 - Dosky a všetky povolené hodnoty pochádzajú zo samotného komponentu, z verzie
   uvedenej v záložke; vytvorený YAML je na túto verziu pripnutý.
 - Wi-Fi a MQTT zostávajú položkami `!secret`; záložka uvádza názvy, ktoré
