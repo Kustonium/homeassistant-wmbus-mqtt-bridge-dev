@@ -528,8 +528,8 @@ their channel, which a normal receiver never hears.
 
 - Turn it on in the board's YAML (`wmbus_radio: spectrum_scanner: true`) and
   install it. Without such a board the tab stays inactive and says which of your
-  boards could do it (SX1276 cannot; CC1101 needs an ESP component newer than
-  1.44). On a CC1101 the filter is 58 kHz instead of 29.3, so transmitters look
+  boards could do it (SX1276 cannot; CC1101 needs ESP component 1.45 or
+  newer). On a CC1101 the filter is 58 kHz instead of 29.3, so transmitters look
   wider.
 - Pick the board, the range (whole band, T1/C1 or S1/T2) and the time (1, 5 or
   15 minutes), then **Start scan**. While it scans, that board receives no

@@ -527,7 +527,7 @@ nadające poza swoim kanałem, których zwykły odbiornik nigdy nie słyszy.
 
 - Włącz go w YAML płytki (`wmbus_radio: spectrum_scanner: true`) i wgraj. Bez
   takiej płytki zakładka jest nieaktywna i podaje, które z Twoich płytek to
-  potrafią (SX1276 nie; CC1101 wymaga komponentu ESP nowszego niż 1.44). Na
+  potrafią (SX1276 nie; CC1101 wymaga komponentu ESP 1.45 lub nowszego). Na
   CC1101 filtr ma 58 kHz zamiast 29,3, więc nadajniki wyglądają na szersze.
 - Wybierz płytkę, zakres (całe pasmo, T1/C1 albo S1/T2) i czas (1, 5 albo
   15 minut), potem **Start skanu**. W trakcie skanu ta płytka nie odbiera ramek;

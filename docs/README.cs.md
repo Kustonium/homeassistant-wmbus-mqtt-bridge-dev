@@ -503,7 +503,7 @@ kanál, které běžný přijímač nikdy neslyší.
 
 - Zapni ho v YAML desky (`wmbus_radio: spectrum_scanner: true`) a nahraj. Bez
   takové desky je záložka neaktivní a uvádí, které z tvých desek to umí (SX1276
-  ne; CC1101 potřebuje komponentu ESP novější než 1.44). Na CC1101 má filtr
+  ne; CC1101 potřebuje komponentu ESP 1.45 nebo novější). Na CC1101 má filtr
   58 kHz místo 29,3, takže vysílače vypadají širší.
 - Vyber desku, rozsah (celé pásmo, T1/C1 nebo S1/T2) a dobu (1, 5 nebo
   15 minut), pak **Spustit sken**. Během skenu tato deska nepřijímá rámce;

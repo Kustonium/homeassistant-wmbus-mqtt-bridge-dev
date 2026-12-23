@@ -6630,7 +6630,7 @@
       const chipNote = (radio) => {
         const r = String(radio || "").toUpperCase();
         if (r === "SX1276") return t("sa_chip_no", "not possible with this radio");
-        if (r === "CC1101") return t("sa_chip_newer", "possible with an ESP component newer than 1.44: scanner not turned on");
+        if (r === "CC1101") return t("sa_chip_newer", "possible with ESP component 1.45 or newer: scanner not turned on");
         if (r === "SX1262" || r === "LR1121") return t("sa_chip_off", "possible: scanner not turned on");
         return t("sa_chip_unknown", "radio not known yet");
       };
