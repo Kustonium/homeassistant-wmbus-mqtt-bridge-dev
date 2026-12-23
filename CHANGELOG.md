@@ -1,3 +1,12 @@
+## 1.6.36-dev.583
+
+### Added
+- own board from ESPHome's list of ESP32 boards (b8ecbd8)
+- check the pins of an own (DIY) board (c35d304)
+
+### Fixed
+- ask for a restart only when the saved option needs one (8832a01)
+
 ## 1.6.36-dev.582
 
 ### Fixed
