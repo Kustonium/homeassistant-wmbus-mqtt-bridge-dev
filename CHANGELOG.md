@@ -1,3 +1,9 @@
+## 1.6.36-dev.580
+
+### Added
+- save the board YAML straight to ESPHome (cebaa02)
+- CC1101 boards can scan (11c6c6e)
+
 ## 1.6.36-dev.579
 
 ### Added
