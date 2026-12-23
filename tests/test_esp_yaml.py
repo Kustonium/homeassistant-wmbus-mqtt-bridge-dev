@@ -3,6 +3,7 @@
 generates, choices outside the manifest are refused, the component is pinned
 to the manifest's tag and the health block never duplicates a sensor."""
 
+import json
 import os
 import re
 import sys
@@ -15,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BIN = ROOT / "rootfs" / "usr" / "bin"
 COMPONENT = ROOT / "rootfs" / "usr" / "share" / "wmbus-webui" / "esp-component"
 os.environ["WMBUS_ESP_COMPONENT_DIR"] = str(COMPONENT)
+os.environ["WMBUS_ESP_BOARDS_DIR"] = str(COMPONENT.parent / "esp-boards")
 sys.path.insert(0, str(BIN))
 
 import esp_yaml  # noqa: E402
@@ -283,6 +285,64 @@ class PinCheckTest(unittest.TestCase):
             self.assertEqual(keys - set(i18n.I18N[lang]), set(), lang)
 
 
+class BoardListTest(unittest.TestCase):
+    """Own board with a board from ESPHome's list: a whole configuration."""
+
+    def _generate(self, chip="CC1101", board="esp32-devkit-v1", **extra):
+        return esp_yaml.generate({"preset": "custom", "radio_type": chip, "esp_board": board,
+                                  **_required_pins(chip), **extra})
+
+    def test_list_is_sane_and_credited(self):
+        boards = esp_yaml.esp_boards()
+        self.assertGreater(len(boards), 300)
+        self.assertEqual(len({b[0] for b in boards}), len(boards))
+        self.assertEqual({b[2] for b in boards}, set(esp_yaml.ESP_TYPES))
+        raw = json.loads((esp_yaml.BOARDS_DIR / "boards.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(raw["boards"]), len(boards))  # nothing dropped when read
+        self.assertIn("Apache License", (esp_yaml.BOARDS_DIR / "LICENSE").read_text(encoding="utf-8"))
+        self.assertIn("esphome/device-builder", (ROOT / "THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8"))
+
+    def test_every_chip_gives_a_whole_configuration(self):
+        for chip in esp_yaml.catalog()["custom"]:
+            with self.subTest(chip=chip):
+                r = self._generate(chip, devicename="my-board", friendly_name="My board")
+                keys = re.findall(r"^([a-z0-9_]+):", r["yaml"], re.M)
+                self.assertEqual(len(keys), len(set(keys)))
+                self.assertTrue({"substitutions", "esphome", "esp32", "logger", "wifi", "api", "ota",
+                                 "external_components", "mqtt", "spi", "wmbus_radio"} <= set(keys))
+                # Nothing that belongs to the template's own board.
+                self.assertNotIn("switch", keys)
+                self.assertNotIn("hardware_uart", r["yaml"])
+                self.assertIn("  board: esp32dev\n  variant: esp32\n", r["yaml"])
+                self.assertIn("  devicename: my-board\n", r["yaml"])
+                self.assertEqual((r["filename"], r["snippet"]), ("my-board.yaml", False))
+                self.assertIn("wifi_password", r["secrets"])
+                self.assertEqual(r["pin_check"]["esp"], "ESP32")
+
+    def test_every_board_generates(self):
+        for b in esp_yaml.esp_boards():
+            self.assertIn(f"  board: {b[3]}\n  variant: {b[2]}\n", self._generate(board=b[0])["yaml"])
+
+    def test_unknown_board_is_refused(self):
+        for bad in ("no-such-board", "x\n  evil: 1"):
+            with self.assertRaises(esp_yaml.GeneratorError):
+                self._generate(board=bad)
+
+    def test_without_the_list_the_radio_part_still_works(self):
+        with mock.patch.object(esp_yaml, "BOARDS_DIR", ROOT / "no-such-dir"):
+            self.assertEqual(esp_yaml.catalog()["esp_boards"], [])
+            self.assertTrue(esp_yaml.generate({"preset": "custom", "radio_type": "CC1101",
+                                               **_required_pins("CC1101")})["snippet"])
+
+    def test_it_can_be_saved(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "esphome").mkdir()
+            r = esp_yaml.save({"preset": "custom", "radio_type": "CC1101", "esp_board": "esp32-devkit-v1",
+                               "devicename": "my-board", **_required_pins("CC1101")}, ha_config=Path(tmp))
+            self.assertEqual(r["filename"], "my-board.yaml")
+            self.assertTrue((Path(tmp) / "esphome" / "my-board.yaml").is_file())
+
+
 class SaveTest(unittest.TestCase):
     """"Save to ESPHome": creates a new file only, never touches an existing one."""
 
@@ -351,7 +411,8 @@ class SaveTest(unittest.TestCase):
 
     def test_own_board_snippet_is_not_saved(self):
         self.esphome.mkdir()
-        self.assertEqual(self._code(preset="custom").code, "custom")
+        self.assertEqual(self._code(preset="custom", radio_type="CC1101",
+                                    **_required_pins("CC1101")).code, "custom")
 
     def test_missing_secrets_by_name_without_values(self):
         self.esphome.mkdir()

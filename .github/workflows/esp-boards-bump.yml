@@ -1,0 +1,76 @@
+name: esp-boards-bump
+
+# Weekly check of the ESP32 board list offered for an own (DIY) board.
+#
+# rootfs/usr/share/wmbus-webui/esp-boards/boards.json is cut from ESPHome's own
+# catalog (esphome/device-builder, Apache-2.0) by
+# .github/scripts/update_esp_boards.py. Every Monday the script reads the newest
+# stable release; when the list changed, this workflow opens a PR. The diff is
+# one line per board. Merging stays a human decision.
+
+on:
+  schedule:
+    # 05:29 UTC every Monday (after the two pin checks).
+    - cron: '29 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: esp-boards-bump
+  cancel-in-progress: false
+
+env:
+  BOARDS_DIR: rootfs/usr/share/wmbus-webui/esp-boards
+  BRANCH: ci/bump-esp-boards
+
+jobs:
+  check-and-pr:
+    name: Check ESPHome board list, open bump PR
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Update the list
+        id: check
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git ls-remote --exit-code origin "refs/heads/${BRANCH}" > /dev/null 2>&1; then
+            echo "Branch ${BRANCH} already exists (bump PR presumably open) - nothing to do."
+            echo "result=unchanged" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          RESULT="$(python3 .github/scripts/update_esp_boards.py)"
+          echo "Result: ${RESULT}"
+          echo "result=${RESULT}" >> "$GITHUB_OUTPUT"
+
+      - name: Test the generator with the new list
+        if: steps.check.outputs.result == 'changed'
+        shell: bash
+        run: python3 -m unittest tests/test_esp_yaml.py
+
+      - name: Open bump PR
+        if: steps.check.outputs.result == 'changed'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="$(python3 -c "import json; print(json.load(open('${BOARDS_DIR}/boards.json', encoding='utf-8'))['tag'])")"
+          TITLE="chore: ESP32 board list from ESPHome Device Builder ${TAG}"
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout -b "${BRANCH}"
+          git add "${BOARDS_DIR}"
+          git commit -m "${TITLE}"
+          git push origin "${BRANCH}"
+          gh pr create \
+            --base main \
+            --head "${BRANCH}" \
+            --assignee Kustonium \
+            --title "${TITLE}" \
+            --body "ESPHome changed its board catalog. The diff of boards.json lists the added and removed ESP32 boards. Delete the branch after merging, so the next check can open a new PR."

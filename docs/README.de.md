@@ -572,8 +572,8 @@ herunterladen), prüfen und installieren.
   `esphome` von Home Assistant an, die Platine erscheint in ESPHome und es bleibt
   nur **Install**. Eine vorhandene Datei wird nie geändert oder gelöscht: Ist der
   Name vergeben, schlägt es einen freien vor. Danach nennt es die Einträge, die in
-  `secrets.yaml` fehlen; es liest nur ihre Namen. Nicht für eine eigene Platine
-  (nur der Funkteil) und nicht unter Docker.
+  `secrets.yaml` fehlen; es liest nur ihre Namen. Nicht für den Funkteil allein (Eigenbau ohne Platine aus der Liste) und
+  nicht unter Docker.
   Ohne Ordner `esphome` in Home Assistant (ESPHome auf einem anderen Rechner oder
   gar nicht vorhanden) wird Speichern nicht angeboten; nutze **Kopieren** oder
   **Herunterladen**.
@@ -591,17 +591,22 @@ herunterladen), prüfen und installieren.
 - **Lange Telegramme (`long_gfsk_packets`)**, nur für SX1262-Platinen: nur für
   Zähler einschalten, die mehr als ~150 Byte senden, z. B. ein dreiphasiger
   Stromzähler. Leer behält den Wert der Vorlage.
-- **Eigene Platine (Eigenbau)** am Ende der Platinenliste ist für eine Platine
-  ohne Vorlage. Erzeugt wird nur der Funkteil (MQTT, Zeit, SPI und
-  `wmbus_radio`), auf Basis der Vorlage des gewählten Funkchips. Zuerst in
-  ESPHome die Basis anlegen (New device: Board, WLAN, API, OTA), die Pins des
-  Funkmoduls eintragen, das Ergebnis am Ende dieses YAML einfügen und
-  **Validate** drücken: ESPHome prüft die Pins für deinen ESP32.
-  Mit gewähltem **ESP32-Typ** (ESP32, ESP32-S3, ESP32-C3) prüft das Add-on die
-  Pins sofort: ⛔ ein Pin, der nicht gehen kann (gibt es nicht, vom Flash-Speicher
-  belegt, nur Eingang, wo das Funkmodul einen Ausgang braucht), ⚠️ einer, der
-  gehen kann, aber Vorsicht braucht (beim Start gelesen, USB, Flashen,
-  Zusatzspeicher). Es blockiert nichts und weiß nicht, wie die Drähte liegen.
+- **Eigene Platine (Eigenbau)** am Ende der Platinenliste ist für jeden ESP32 mit
+  angeschlossenem Funkmodul. Unter **Deine ESP32-Platine** einen Teil des Namens
+  eingeben und aus der Liste von ESPHome wählen (über 500 Platinen mit ESP32, S2,
+  S3, C3, C5 oder C6), die Pins des Funkmoduls eintragen, und es entsteht eine
+  vollständige Konfiguration, die sich auch in ESPHome speichern lässt. Die Liste
+  kennt keine Funk-Pins, und die Platinen wurden mit diesem Empfänger nicht
+  getestet, also zuerst **Validate** drücken. Die Liste wird wöchentlich
+  abgeglichen; neue Platinen kommen mit einem Add-on-Update.
+- Platine nicht in der Liste oder schon eine Konfiguration vorhanden? Feld leer
+  lassen, dann entsteht nur der Funkteil (MQTT, Zeit, SPI und `wmbus_radio`) zum
+  Einfügen am Ende dieses YAML.
+- **Pin-Prüfung**: ⛔ ein Pin, der nicht gehen kann (gibt es nicht, vom
+  Flash-Speicher belegt, nur Eingang, wo das Funkmodul einen Ausgang braucht),
+  ⚠️ einer, der gehen kann, aber Vorsicht braucht (beim Start gelesen, USB,
+  Flashen, Zusatzspeicher). Sie blockiert nichts und weiß nicht, wie die Drähte
+  liegen. Ohne Platine den **ESP32-Typ** wählen.
 
 ### Tab Platinen (früher Diagnose)
 
