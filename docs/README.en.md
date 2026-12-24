@@ -589,6 +589,7 @@ download it), check it and install it.
   also be saved to ESPHome. The list says nothing about radio pins, and the
   boards on it were not tested with this receiver, so press **Validate** first.
   A weekly check follows ESPHome's list; new boards come with an add-on update.
+  The configuration has a **Restart** button for Home Assistant.
 - Board not on the list, or a configuration already there? Leave the field empty
   and you get only the radio half (MQTT, time, SPI and `wmbus_radio`) to paste at
   the end of that YAML.

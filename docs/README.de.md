@@ -600,6 +600,7 @@ herunterladen), prüfen und installieren.
   kennt keine Funk-Pins, und die Platinen wurden mit diesem Empfänger nicht
   getestet, also zuerst **Validate** drücken. Die Liste wird wöchentlich
   abgeglichen; neue Platinen kommen mit einem Add-on-Update.
+  Die Konfiguration hat eine Schaltfläche **Restart** für Home Assistant.
 - Platine nicht in der Liste oder schon eine Konfiguration vorhanden? Feld leer
   lassen, dann entsteht nur der Funkteil (MQTT, Zeit, SPI und `wmbus_radio`) zum
   Einfügen am Ende dieses YAML.

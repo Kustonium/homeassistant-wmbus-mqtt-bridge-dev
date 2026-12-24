@@ -588,6 +588,7 @@ sprawdź i wgraj.
   radia, a płytki z niej nie były sprawdzone z tym odbiornikiem, więc najpierw
   naciśnij **Validate**. Lista ESPHome jest sprawdzana co tydzień; nowe płytki
   przychodzą z aktualizacją dodatku.
+  Konfiguracja ma przycisk **Restart** dla Home Assistant.
 - Płytki nie ma na liście albo masz już konfigurację? Zostaw pole puste, a
   dostaniesz samą część radiową (MQTT, czas, SPI i `wmbus_radio`) do wklejenia na
   koniec tego YAML.

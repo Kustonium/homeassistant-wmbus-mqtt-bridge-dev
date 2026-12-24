@@ -558,6 +558,7 @@ Výsledek zkopíruj do ESPHome v Home Assistantu (nebo stáhni), zkontroluj a na
   Seznam neříká nic o pinech rádia a desky z něj nebyly s tímto přijímačem
   vyzkoušeny, takže nejdřív stiskni **Validate**. Seznam se kontroluje každý
   týden; nové desky přijdou s aktualizací doplňku.
+  Konfigurace má tlačítko **Restart** pro Home Assistant.
 - Deska v seznamu není, nebo už konfiguraci máš? Nech pole prázdné a dostaneš jen
   rádiovou část (MQTT, čas, SPI a `wmbus_radio`) k vložení na konec toho YAML.
 - **Kontrola pinů**: ⛔ pin, který nebude fungovat (neexistuje, obsazen pamětí
