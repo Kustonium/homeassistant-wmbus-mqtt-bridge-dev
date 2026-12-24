@@ -1,3 +1,11 @@
+## 1.6.37-dev.590
+
+### Added
+- meters marked on a board come first on the heard list (2079b42)
+
+### Fixed
+- narrower column gaps on the heard list, so Add stays visible (e9e0c9e)
+
 ## 1.6.37-dev.589
 
 ### Added
