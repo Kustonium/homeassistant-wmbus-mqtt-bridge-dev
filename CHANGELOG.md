@@ -15,6 +15,9 @@
 - Board YAML: a configuration for your own board from the ESP32 list now has a **Restart** button, so the board can be restarted from Home Assistant without unplugging it. The radio-only part does not get one, because it is pasted into a file that may already have a `button:` block. The ready board sets get the button with the next release of the ESP component.
 - Heard meters: the ones marked on a board (`highlight_meters` or `target_meter_id` in its YAML) are now **at the top of the list, in a block of their own**, whatever they measure. One that went quiet stays in that block instead of dropping to the bottom.
 
+### Fixed
+- Heard meters: the columns are closer together, so the **Add** button no longer falls off the right edge of the table.
+
 ### Changed
 - Spectrum analyzer: the tab and the docs now say that a CC1101 needs ESP component **1.45 or newer** (it said "newer than 1.44", from before that release).
 

@@ -2750,7 +2750,7 @@
       return "";
     };
     return `
-      <div class="table-wrap cards-sm">
+      <div class="table-wrap cards-sm heard-list">
         <table>
           <thead>
             <tr>
@@ -2838,9 +2838,9 @@
                     <td style="color:var(--muted);font-size:12px;">${escapeHtml(fmtInterval(row.avg_interval_s))}${espReceptionBadges(row)}</td>
                     ${
                       withActions
-                        ? `<td><div class="actions actions-compact">
+                        ? `<td><div class="actions actions-compact"><span class="actions-main">
                             <button class="btn primary" data-action="open-add" data-id="${escapeHtml(id)}" data-driver="${escapeHtml(driver)}" data-enc="${escapeHtml(effectiveEnc)}">${escapeHtml(t("webui_add", "Add"))}</button>
-                            <button class="btn btn-more" data-action="candidate-more" data-id="${escapeHtml(id)}" title="${escapeHtml(t("more_actions", "More actions"))}" aria-expanded="${state.expandedActions.has(id) ? "true" : "false"}">⋯</button>
+                            <button class="btn btn-more" data-action="candidate-more" data-id="${escapeHtml(id)}" title="${escapeHtml(t("more_actions", "More actions"))}" aria-expanded="${state.expandedActions.has(id) ? "true" : "false"}">⋯</button></span>
                             ${state.expandedActions.has(id) ? `
                             <button class="btn" data-action="ignore" data-id="${escapeHtml(id)}">${escapeHtml(t("ignore", "Ignore"))}</button>
                             <button class="btn" data-action="export-report" data-id="${escapeHtml(id)}" title="${escapeHtml(driver === "unknown" ? t("export_report_ask_row", "Ask the add-on author about this meter") : t("export_report_title", "wmbusmeters issue report"))}">${escapeHtml(t("export_report_btn", "Report…"))}</button>
