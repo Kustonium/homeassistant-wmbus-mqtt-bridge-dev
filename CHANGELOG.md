@@ -1,3 +1,8 @@
+## 1.6.37-dev.588
+
+### Added
+- restart button in the configuration of an own board (d7bfe3a)
+
 ## 1.6.37-dev
 
 ### Added
