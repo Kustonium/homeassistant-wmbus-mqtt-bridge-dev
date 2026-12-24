@@ -2698,12 +2698,17 @@
     const colspan = withActions ? 12 : 11;
     const _mc = (r) => mediaIcon(r.type || "", r.driver || "auto").mc;
     const _silent = (r) => r.recent_silent === "true";
+    // Meters the user marked on a board (highlight_meters / target_meter_id)
+    // are theirs: one block above everything else heard, whatever the medium.
+    // A marked meter that went quiet stays there, below the ones being heard.
+    const _mine = (r) => r.esp_flagged === "true";
+    const _group = (r) => _mine(r) ? (_silent(r) ? "~mine-silent" : "~mine") : _silent(r) ? "~silent" : _mc(r);
     // Re-order inside the groups the backend made (media, silent block last),
     // by the column the user picked; ties fall back to the ID.
     const sort = state.candidateSort;
-    const groupRank = new Map();
+    const groupRank = new Map([["~mine", 0], ["~mine-silent", 1]]);
     rows.forEach((r) => {
-      const g = _silent(r) ? "~silent" : _mc(r);
+      const g = _group(r);
       if (!groupRank.has(g)) groupRank.set(g, groupRank.size);
     });
     const sortValue = (r) => {
@@ -2713,8 +2718,8 @@
       return 0;
     };
     rows = rows.slice().sort((a, b) => {
-      const ga = groupRank.get(_silent(a) ? "~silent" : _mc(a));
-      const gb = groupRank.get(_silent(b) ? "~silent" : _mc(b));
+      const ga = groupRank.get(_group(a));
+      const gb = groupRank.get(_group(b));
       if (ga !== gb) return ga - gb;
       const d = sort.key === "id" ? 0 : (sortValue(a) - sortValue(b)) * sort.dir;
       if (d) return d;
@@ -2727,6 +2732,12 @@
       return `<th class="sortable${sort.key === key ? " sorted" : ""}" data-action="candidate-sort" data-key="${key}" title="${escapeHtml(t("sort_by_column", "Sort by this column"))}">${escapeHtml(label)} <span class="sort-mark">${mark}</span>${extra}</th>`;
     };
     const groupDivider = (prev, cur) => {
+      if (_mine(cur)) {
+        if (prev) return "";
+        return `<tr><td colspan="${colspan}" style="background:var(--pill-esp-bg);border-top:3px solid var(--accent-cyan);color:var(--accent-cyan);font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:7px 12px;">★ ${escapeHtml(t("candidates_mine_group", "Your meters — marked on the ESP"))}</td></tr>`;
+      }
+      // The first row after the user's own block always opens a group.
+      if (prev && _mine(prev)) prev = undefined;
       if (_silent(cur)) {
         if (!prev || !_silent(prev)) {
           return `<tr><td colspan="${colspan}" style="background:var(--surface-ghost);border-top:3px solid var(--ghost-border);color:var(--ghost-text);font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:7px 12px;font-style:italic;">${escapeHtml(t("candidates_silent_group", "No reception — heard earlier"))}</td></tr>`;

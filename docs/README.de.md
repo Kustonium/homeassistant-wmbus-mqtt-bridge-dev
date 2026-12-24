@@ -165,6 +165,7 @@ Fahre mit der Maus über das **ⓘ** neben der EMPFANG-Überschrift für eine Le
   kann nachts / bei Abwesenheit / bei schwacher Batterie still sein, wir schlagen
   also keinen Fehlalarm.
 - **📡 ESP** — der Zähler ist auf einem der ESPs markiert (highlight).
+  In der Liste der gehörten Zähler stehen diese ganz oben in einer eigenen Gruppe.
 - **📶 Name N% · Anzahl** — Empfang % und Telegramm-Anzahl **pro ESP** (aus der
   optionalen Diagnose). Bei mehreren ESPs siehst du, welcher Empfänger den Zähler
   hört und wie gut. Farbe: grün ≥90 · gelb ≥50 · rot <50.
