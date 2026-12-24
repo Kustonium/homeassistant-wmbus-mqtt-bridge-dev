@@ -165,6 +165,7 @@ Najedź na **ⓘ** przy nagłówku ODBIÓR — masz legendę. W skrócie:
   Długa cisza to stan **neutralny** (szary), nie czerwony alarm — licznik bywa
   cichy nocą/po wyjeździe/przy słabej baterii, więc nie krzyczymy alarmem.
 - **📡 ESP** — licznik jest zaznaczony (highlight) na którymś ESP.
+  Na liście słyszanych takie liczniki są na samej górze, w osobnej grupie.
 - **📶 nazwa N% · liczba** — % odbioru i liczba telegramów **na danym ESP**
   (z opcjonalnej diagnostyki). Przy kilku ESP widać, który odbiornik łapie licznik
   i jak dobrze. Kolor: zielony ≥90 · bursztyn ≥50 · czerwony <50.

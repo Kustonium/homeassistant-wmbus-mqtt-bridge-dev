@@ -163,6 +163,7 @@ Najeď na **ⓘ** u záhlaví PŘÍJEM — máš legendu. Stručně:
   **neutrální** (šedé), ne červený alarm — měřič může být v noci / při nepřítomnosti /
   při slabé baterii tichý, takže nehlásíme planý poplach.
 - **📡 ESP** — měřič je označený (highlight) na některém z ESP.
+  V seznamu slyšených jsou tyto měřiče úplně nahoře ve vlastní skupině.
 - **📶 název N% · počet** — % příjmu a počet telegramů **na daném ESP** (z volitelné
   diagnostiky). Při více ESP vidíš, který přijímač měřič slyší a jak dobře. Barva:
   zelená ≥90 · jantarová ≥50 · červená <50.

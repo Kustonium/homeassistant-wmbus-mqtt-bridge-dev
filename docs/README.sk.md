@@ -163,6 +163,7 @@ Nájdi kurzorom na **ⓘ** pri hlavičke PRÍJEM — máš legendu. Stručne:
   **neutrálne** (sivé), nie červený alarm — merač môže byť v noci / pri neprítomnosti /
   pri slabej batérii tichý, takže nehlásime planý poplach.
 - **📡 ESP** — merač je označený (highlight) na niektorom z ESP.
+  V zozname počutých sú tieto merače úplne hore vo vlastnej skupine.
 - **📶 názov N% · počet** — % príjmu a počet telegramov **na danom ESP** (z voliteľnej
   diagnostiky). Pri viacerých ESP vidíš, ktorý prijímač merač počuje a ako dobre. Farba:
   zelená ≥90 · jantárová ≥50 · červená <50.

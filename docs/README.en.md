@@ -163,6 +163,7 @@ Hover the **ⓘ** next to the RECEPTION header for a legend. In short:
   Prolonged silence is **neutral** (grey), not a red alarm — a meter may be quiet
   at night / while you are away / on a weak battery, so we do not cry wolf.
 - **📡 ESP** — the meter is flagged (highlighted) on one of the ESPs.
+  On the list of heard meters these come first, in a block of their own.
 - **📶 name N% · count** — reception % and telegram count **per ESP** (from the
   optional diagnostics). With several ESPs you see which receiver hears the meter
   and how well. Colour: green ≥90 · amber ≥50 · red <50.
