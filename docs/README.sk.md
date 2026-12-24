@@ -562,6 +562,7 @@ nahraj.
   ESPHome. Zoznam nehovorí nič o pinoch rádia a dosky z neho neboli s týmto
   prijímačom vyskúšané, takže najprv stlač **Validate**. Zoznam sa kontroluje
   každý týždeň; nové dosky prídu s aktualizáciou doplnku.
+  Konfigurácia má tlačidlo **Restart** pre Home Assistant.
 - Doska v zozname nie je, alebo už konfiguráciu máš? Nechaj pole prázdne a
   dostaneš len rádiovú časť (MQTT, čas, SPI a `wmbus_radio`) na vloženie na koniec
   toho YAML.

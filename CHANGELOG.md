@@ -1,5 +1,8 @@
 ## 1.6.37-dev
 
+### Added
+- Board YAML: a configuration for your own board from the ESP32 list now has a **Restart** button, so the board can be restarted from Home Assistant without unplugging it. The radio-only part does not get one, because it is pasted into a file that may already have a `button:` block. The ready board sets get the button with the next release of the ESP component.
+
 ### Changed
 - Spectrum analyzer: the tab and the docs now say that a CC1101 needs ESP component **1.45 or newer** (it said "newer than 1.44", from before that release).
 

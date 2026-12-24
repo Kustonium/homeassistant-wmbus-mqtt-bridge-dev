@@ -177,7 +177,7 @@ class SnippetTest(unittest.TestCase):
                 self.assertTrue(r["snippet"])
                 self.assertEqual(r["filename"], f"wmbus-{chip.lower()}-snippet.yaml")
                 self.assertIn(f"github://Kustonium/esphome-wmbus-bridge-rawonly@{cat['tag']}", text)
-                for top in ("esphome", "esp32", "wifi", "api", "ota", "substitutions"):
+                for top in ("esphome", "esp32", "wifi", "api", "ota", "substitutions", "button"):
                     self.assertIsNone(re.search(rf"^{top}:", text, re.M), top)
                 self.assertEqual(len(re.findall(r"^debug:", text, re.M)), 1)
                 if yaml is not None:
@@ -323,6 +323,7 @@ class BoardListTest(unittest.TestCase):
                                  "external_components", "mqtt", "spi", "wmbus_radio"} <= set(keys))
                 # Nothing that belongs to the template's own board.
                 self.assertNotIn("switch", keys)
+                self.assertIn('\nbutton:\n  - platform: restart\n    name: "Restart"\n', r["yaml"])
                 self.assertNotIn("hardware_uart", r["yaml"])
                 self.assertIn("  board: esp32dev\n  variant: esp32\n", r["yaml"])
                 self.assertIn("  devicename: my-board\n", r["yaml"])
