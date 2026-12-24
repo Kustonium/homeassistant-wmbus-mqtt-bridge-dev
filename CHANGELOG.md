@@ -1,3 +1,9 @@
+## 1.6.37-dev.589
+
+### Added
+- meters marked on a board come first on the heard list (2079b42)
+- restart button in the configuration of an own board (d7bfe3a)
+
 ## 1.6.37-dev.588
 
 ### Added
