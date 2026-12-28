@@ -2,6 +2,7 @@
 
 ### Changed
 - Developer notes (`patches/README.md`): the local patch for Tauron/KPL electricity meters is described as retired, because wmbusmeters handles these meters itself since 3.1 with the `sanxing` driver. Nothing changes in the add-on.
+- README: thanks to pelik911, whose telegrams and display readings made it possible to read B METERS Hydroclima heat cost allocators.
 
 <!-- PROMOTE-CHANGELOG-REQUIRED: replace this placeholder with release notes before promoting. -->
 

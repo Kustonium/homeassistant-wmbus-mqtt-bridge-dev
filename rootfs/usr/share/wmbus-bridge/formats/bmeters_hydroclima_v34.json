@@ -8,7 +8,7 @@
     "Every 16-bit little-endian word from the start offset is obfuscated the same way: c = ((((p + A) ^ K[seed]) + 0x02D3) ^ 0x7ADE) + D.",
     "A comes from the meter address. D takes one value per meter; it is solved from the word that always holds 0x0800 in long frames and remembered for short frames.",
     "Frame 0x13 and 0x12: long frames (current values). Frame 0x17: short frame (monthly history, newest first, then U).",
-    "Field names follow the wmbusmeters driver hydroclimav34, so entities keep their names when wmbusmeters takes the format over: allocation (C, current billing period), target (U, previous billing period), average ambient temperature of the current (tC) and previous (tU) billing period (B METERS product card). The monthly history (short frame) is only decoded here. Worked out 2026-11 from a public series in discussion #180 (seven allocators, display readings)."
+    "Field names follow the wmbusmeters driver hydroclimav34, so entities keep their names when wmbusmeters takes the format over: allocation (C, current billing period), target (U, previous billing period), average ambient temperature of the current (tC) and previous (tU) billing period (B METERS product card). The monthly history (short frame) is only decoded here. Worked out 2026-11 from telegrams and display readings of seven allocators, collected and published by pelik911 in discussion #180."
   ],
   "match": {"mfct_bytes": "B009", "version": "34", "type": "08", "ci": "78", "payload_prefix": "0F"},
   "frame_type_byte": 2,
