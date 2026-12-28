@@ -1,5 +1,8 @@
 ## 1.6.38-dev
 
+### Changed
+- Developer notes (`patches/README.md`): the local patch for Tauron/KPL electricity meters is described as retired, because wmbusmeters handles these meters itself since 3.1 with the `sanxing` driver. Nothing changes in the add-on.
+
 <!-- PROMOTE-CHANGELOG-REQUIRED: replace this placeholder with release notes before promoting. -->
 
 ## 1.6.37-dev.590
