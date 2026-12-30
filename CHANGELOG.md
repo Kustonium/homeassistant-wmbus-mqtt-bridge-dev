@@ -1,5 +1,8 @@
 ## 1.6.38-dev
 
+### Fixed
+- B METERS Hydroclima heat cost allocators (version 0x34): some series use another key than the one the add-on knows, and could show wrong numbers. Such an allocator now shows **no value instead of a wrong one**, and the log says once that its telegrams do not fit. Allocators that read correctly so far are not affected.
+
 ### Changed
 - Developer notes (`patches/README.md`): the local patch for Tauron/KPL electricity meters is described as retired, because wmbusmeters handles these meters itself since 3.1 with the `sanxing` driver. Nothing changes in the add-on.
 - README: thanks to pelik911, whose telegrams and display readings made it possible to read B METERS Hydroclima heat cost allocators.

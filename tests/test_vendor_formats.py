@@ -88,6 +88,51 @@ class Engine(unittest.TestCase):
         self.assertEqual(mid, "78240400")
         self.assertEqual(fields["previous_month_10_hca"], 23.6)
 
+    @staticmethod
+    def other_series(d, seed=9, xor=0x7B28):
+        """A made-up long frame of an allocator with another XOR constant."""
+        spec = json.loads(json.dumps(HC))
+        spec["transform"][3]["const"] = xor
+        enc = vf.Format(spec)
+        raw = bytearray.fromhex(LONG_400)
+        raw[4:8] = bytes.fromhex("78563412")
+        raw[12] = (raw[12] & 0xF0) | seed
+        env = {"A": enc.vars_expr["A"](list(raw[4:8])), "D": d}
+        words = {9: 938, 11: 1942, 13: 517, 15: 1866, 17: 446, 25: 0, 27: 0, 29: 0, 31: 0x1F, 33: 0x0800}
+        for off, plain in words.items():
+            raw[11 + off:13 + off] = enc._encode_upto(plain, seed, env, len(enc.steps)).to_bytes(2, "little")
+        return bytes(raw)
+
+    def test_a_series_with_another_constant_is_not_decoded(self):
+        fmt = vf.Format(HC)
+        for d in (0xCE9A, 0x923F):
+            for seed in range(16):
+                cache, rejected = {}, set()
+                self.assertIsNone(fmt.decode(self.other_series(d, seed), cache, rejected), (hex(d), seed))
+                self.assertEqual((cache, rejected), ({}, {"12345678"}))
+                # the same made-up frame with the known constant decodes
+                got = fmt.decode(self.other_series(d, seed, 0x7ADE), cache, rejected)
+                self.assertEqual(got[1]["allocation_hca"], 51.7)
+
+    def test_each_check_alone_refuses(self):
+        # An unknown D with the known constant: only one_of can tell.
+        self.assertIsNone(vf.Format(HC).decode(self.other_series(0x1234, xor=0x7ADE), {}))
+        # A damaged constant word with a known D: only check can tell.
+        for off in (29, 31):
+            raw = bytearray.fromhex(LONG_400)
+            raw[11 + off] ^= 1
+            self.assertIsNone(vf.Format(HC).decode(bytes(raw), {}), off)
+
+    def test_a_refused_frame_keeps_the_solved_value(self):
+        fmt, cache = vf.Format(HC), {}
+        fmt.decode(bytes.fromhex(LONG_400), cache)
+        before = dict(cache)
+        raw = bytearray.fromhex(LONG_400)
+        raw[11 + 33] ^= 1
+        self.assertIsNone(fmt.decode(bytes(raw), cache))
+        self.assertEqual(cache, before)
+        self.assertEqual(fmt.decode(bytes.fromhex(SHORT_400), cache)[1]["previous_month_10_hca"], 23.6)
+
     def test_other_frames_do_not_match(self):
         fmt = vf.Format(HC)
         # izar-like frame of another manufacturer, and a Hydroclima of version 0x53
@@ -123,7 +168,7 @@ class Stage(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def stage(self, lines, status=None, formats=FORMATS):
+    def stage(self, lines, status=None, formats=FORMATS, err=None):
         args = ["stage", f"--meter-dir={self.dir}", f"--formats-dir={formats}"]
         if status is not None:
             p = self.dir / "status.json"
@@ -131,7 +176,7 @@ class Stage(unittest.TestCase):
             args.append(f"--status={p}")
         out = io.StringIO()
         with mock.patch("sys.stdin", io.StringIO("".join(x + "\n" for x in lines))), \
-                mock.patch("sys.stdout", out), mock.patch("sys.stderr", io.StringIO()):
+                mock.patch("sys.stdout", out), mock.patch("sys.stderr", err or io.StringIO()):
             self.assertEqual(vf.main(args), 0)
         return [json.loads(x) for x in out.getvalue().splitlines()]
 
@@ -149,6 +194,14 @@ class Stage(unittest.TestCase):
         self.assertEqual(second["previous_month_10_hca"], 23.6)
         self.assertEqual(second["allocation_hca"], 51.7)
         self.assertIn("timestamp", second)
+
+    def test_unknown_series_is_reported_once_and_publishes_nothing(self):
+        (self.dir / "meter-0002").write_text("name=other\nid=12345678\ndriver=vendor_bmeters_hydroclima_v34\n")
+        frame = Engine.other_series(0xCE9A).hex()
+        err = io.StringIO()
+        rows = self.stage([frame, frame, LONG_400], err=err)
+        self.assertEqual([r["id"] for r in rows], ["78240400"])
+        self.assertEqual(err.getvalue().count("meter 12345678"), 1)
 
     def test_upstream_or_failed_format_is_not_used(self):
         for row in ({"name": HC["name"], "ok": True, "upstream_driver": "hydroclima"},
