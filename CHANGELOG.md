@@ -1,3 +1,8 @@
+## 1.6.38-dev.595
+
+### Fixed
+- no value instead of a wrong one for an unknown Hydroclima series (2564ef8)
+
 ## 1.6.38-dev
 
 ### Fixed
