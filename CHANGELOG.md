@@ -1,6 +1,7 @@
 ## 1.6.39-dev
 
-<!-- PROMOTE-CHANGELOG-REQUIRED: replace this placeholder with release notes before promoting. -->
+### Fixed
+- **Qundis walk-by block (`qds_walkby_enabled`)**: with this option on, no configured meter was decoded, of any make. All of them stayed at "Waiting for first telegram", although they were visible among the detected ones. The option works now. It is off by default; if you turned it off because of this, you can turn it on again. Qundis meters that already show correct readings do not need it ([#207](https://github.com/Kustonium/homeassistant-wmbus-mqtt-bridge/issues/207)).
 
 ## 1.6.38-dev.595
 
