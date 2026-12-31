@@ -328,6 +328,34 @@ class StreamFilter(unittest.TestCase):
         self.assertTrue(got[0].endswith("046D29064837"))
         self.assertIn("QDS_DECRYPT_FAILED", err)
 
+    def test_the_command_bridge_sh_runs_passes_frames(self):
+        """Run the program with the arguments bridge.sh gives it.
+
+        The tests above call filter_stream() directly. They stayed green while
+        main() refused "filter", so the stage exited at start and no telegram
+        reached the decoder (prod issue 207).
+        """
+        import re
+        import shlex
+        import subprocess
+        bin_dir = os.path.dirname(os.path.abspath(qds.__file__))
+        with open(os.path.join(bin_dir, "bridge.sh"), encoding="utf-8") as fh:
+            stage = re.search(r"QDS_STAGE=\( python3 (.*qds\.py .*) \)", fh.read())
+        self.assertIsNotNone(stage, "the qds.py stage was not found in bridge.sh")
+        args = [a.replace("/usr/bin/qds.py", os.path.join(bin_dir, "qds.py"))
+                 .replace("${METER_DIR}", self.dir)
+                for a in shlex.split(stage.group(1))]
+        encrypted = qds.make_encrypted_walkby(PLAINTEXT_BODY, KEY, M_QDS, A_60555885, 0x59)
+        proc = subprocess.run([sys.executable] + args, timeout=30,
+                              input="%s\n%s\n" % (CI7A_REFERENCE, encrypted),
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                              universal_newlines=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        got = proc.stdout.split()
+        self.assertEqual(len(got), 2)
+        self.assertEqual(got[0], CI7A_REFERENCE)
+        self.assertEqual(qds.classify(got[1])["values"]["total_m3"], 1.387)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

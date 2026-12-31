@@ -678,11 +678,12 @@ def filter_stream(meter_dir, inp, outp, err):
 # --------------------------------------------------------------------------
 def main(argv):
     import json
-    if len(argv) < 2 or argv[1] not in ("classify", "make"):
+    if len(argv) < 2 or argv[1] not in ("classify", "make", "filter"):
         sys.stderr.write(
             "usage: qds.py classify <hex> [--key <32-hex>]\n"
             "       qds.py make --body <96-hex> --key <32-hex> "
-            "--mfct <4-hex> --addr <12-hex> --cnt <N>\n")
+            "--mfct <4-hex> --addr <12-hex> --cnt <N>\n"
+            "       qds.py filter [--meter-dir <dir>]\n")
         return 2
     args = argv[2:]
 
