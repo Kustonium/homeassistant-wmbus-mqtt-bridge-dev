@@ -112,10 +112,18 @@ jobs:
   # to config.yaml afterwards by the `bump` job, and only if every arch image
   # was pushed. A failed build therefore never leaves config.yaml pointing at a
   # version whose image is missing in GHCR (the "image doesn't exist" bug).
+  #
+  # It runs next to the static tests, not after them: `bump` waits for both, so
+  # a failing test still keeps the new version away from Home Assistant.
+  #
+  # The layers are kept in GHCR (`<image>:buildcache`), so wmbusmeters is
+  # compiled only when its pin, patches/, the base image or the steps before it
+  # change. A missing or broken cache only makes the build slower. The packages
+  # from `apk add` are cached too and refresh with the base image.
   # ---------------------------------------------------------------------------
   build:
     name: Build wmbus_mqtt_bridge_dev (${{ matrix.arch }})
-    needs: [gate, static-tests]
+    needs: gate
     if: needs.gate.outputs.skip != 'true'
     runs-on: ${{ matrix.runs_on }}
 
@@ -180,12 +188,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          CACHE_REF="ghcr.io/${OWNER_LC}/${{ matrix.arch }}-addon-wmbus_mqtt_bridge-dev:buildcache"
           docker buildx build \
             --progress=plain \
             --platform ${{ matrix.platform }} \
             --build-arg BUILD_FROM=${{ matrix.base_image }} \
             --build-arg ADDON_VERSION=${ADDON_VERSION} \
             --push \
+            --cache-from type=registry,ref=${CACHE_REF} \
+            --cache-to type=registry,ref=${CACHE_REF},mode=max,image-manifest=true,oci-mediatypes=true,ignore-error=true \
             -t ghcr.io/${OWNER_LC}/${{ matrix.arch }}-addon-wmbus_mqtt_bridge-dev:dev \
             -t ghcr.io/${OWNER_LC}/${{ matrix.arch }}-addon-wmbus_mqtt_bridge-dev:${ADDON_VERSION} \
             -f Dockerfile \
@@ -386,18 +397,18 @@ jobs:
 
   # ---------------------------------------------------------------------------
   # Bump — runs ONLY after BOTH arch images were pushed successfully AND the
-  # decode smoke-test AND the standalone boot-test AND the multi-arch manifest
-  # all passed (needs: build + decode-smoke + standalone-boot + manifest).
+  # static tests AND the decode smoke-test AND the standalone boot-test AND the
+  # multi-arch manifest all passed (see needs).
   # Writes the just-built version into config.yaml so Home Assistant never
-  # sees a version that has no image. If any arch build, either smoke-test,
+  # sees a version that has no image. If any arch build, any of the tests,
   # or the manifest publish failed, this job is skipped and config.yaml keeps
   # pointing at the previous, still-available version. Mutable `:dev` tags may
   # already have moved because the build and manifest jobs publish them before
-  # the smoke and boot jobs finish; this is a maintainer-only test channel.
+  # the tests finish; this is a maintainer-only test channel.
   # ---------------------------------------------------------------------------
   bump:
     name: Bump dev version in config.yaml
-    needs: [gate, build, decode-smoke, standalone-boot, manifest]
+    needs: [gate, static-tests, build, decode-smoke, standalone-boot, manifest]
     if: needs.gate.outputs.skip != 'true'
     runs-on: ubuntu-latest
     steps:
