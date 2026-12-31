@@ -144,7 +144,7 @@ class MBusWebUITest(unittest.TestCase):
         # there with its bare name. mbus_meters has no inline type, so no field.
         schema = (ROOT / "config.yaml").read_text(encoding="utf-8").split("\nschema:", 1)[1]
         keys = re.findall(r"^  (\w+): *\S", schema, re.M)
-        self.assertIn("qds_walkby_enabled", keys)
+        self.assertIn("custom_drivers_enabled", keys)
         i18n = (WEBUI.parent / "i18n.py").read_text(encoding="utf-8")
         missing = [key for key in keys if i18n.count(f'"cfg_desc_{key}"') != 5]
         self.assertEqual(missing, [])
