@@ -1,3 +1,7 @@
+## 1.6.40-dev
+
+<!-- PROMOTE-CHANGELOG-REQUIRED: replace this placeholder with release notes before promoting. -->
+
 ## 1.6.39-dev
 
 ### Removed
