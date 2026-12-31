@@ -6,6 +6,7 @@
 ### Changed
 - **Qundis meters set to the `qwater` or `qheat` driver**: please change them to `qwaterv2` or `qheatv2`. The old drivers can show wrong values when a meter encrypts its reading. The names of some values differ between the old and the new driver, so some entities in Home Assistant will be new.
 - Driver list (adding a meter, changing its driver, wired M-Bus): drivers that wmbusmeters has replaced are now at the end, under **Old drivers**, each with its successor, for example `qwater → qwaterv2`. Before, `qwater` stood right above `qwaterv2` with nothing to tell them apart. Meters already set to an old driver keep it.
+- Developer notes: a development build no longer compiles wmbusmeters each time and does not wait for the tests, which now run several at once. A version still appears only when the build and all tests have passed. Nothing changes in the add-on.
 
 ## 1.6.38-dev.595
 
