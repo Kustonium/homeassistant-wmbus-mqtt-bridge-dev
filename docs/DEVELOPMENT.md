@@ -66,7 +66,10 @@ release exists. Merging remains a human decision.
 The Docker build creates `drivers.json` for the WebUI from:
 
 - `wmbusmeters --listdrivers`, with `--listmeters` as a compatibility fallback;
-- upstream XMQ definitions under `drivers/src/*.xmq`.
+- upstream XMQ definitions under `drivers/src/*.xmq`;
+- the upstream marks of replaced drivers (`setDeprecatedBy` in
+  `src/driver_*.cc`, `driver/deprecated_by` in XMQ), written as `replaced_by`.
+  The WebUI lists these drivers last, under **Old drivers**.
 
 The image build fails unless the built-in `izar` driver is present. This check
 protects the entire class of built-in drivers: a changed list command must not

@@ -33,4 +33,10 @@ grep -F -q 'wmbusmeters exposes neither --listdrivers nor --listmeters' "${DOCKE
 grep -F -q '"driver":"izar"' "${DOCKERFILE}" \
   || fail "Dockerfile must assert that built-in izar remains in drivers.json"
 
+grep -F -q 'setDeprecatedBy' "${DOCKERFILE}" && grep -F -q 'replaced_by' "${DOCKERFILE}" \
+  || fail "Dockerfile must mark the drivers upstream has replaced"
+app_js="${ROOT_DIR}/rootfs/usr/share/wmbus-webui/assets/app.js"
+[[ "$(grep -c -F '${oldDriversOptgroup(' "${app_js}")" == "2" ]] \
+  || fail "both driver pickers must list replaced drivers in the Old drivers group"
+
 echo "PASS: Dockerfile driver catalog keeps built-in driver coverage"
