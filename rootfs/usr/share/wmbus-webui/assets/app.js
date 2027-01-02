@@ -593,6 +593,15 @@
     return `<div style="margin-top:2px;"><span class="pill bad" title="${escapeHtml(t("key_problem_hint", "Fix the AES key via the Driver… button; the pipeline reloads and decoding resumes with the next telegram."))}">🔑 ${escapeHtml(label)}</span></div>`;
   }
 
+  // The meter is heard, but its telegrams carry no current reading now (webui.py
+  // vendor_value_not_sent): a bare "—" looked like a fault.
+  const valueNotSentHint = () => t("value_not_sent_hint", "The meter is received, but its telegrams now carry only other data, such as the previous year and the monthly history. The current reading comes back by itself when the meter sends it again.");
+
+  function valueNotSentNote(row) {
+    if (!row.value_not_sent) return "";
+    return `<div style="font-size:11px;color:var(--text-soft);" title="${escapeHtml(valueNotSentHint())}">ⓘ ${escapeHtml(t("value_not_sent", "the meter is not sending a current reading now"))}</div>`;
+  }
+
   function meterValueCell(row) {
     const unit = unitFromKey(row.value_key || "");
     const hasValue = !!(row.value && row.value !== "-");
@@ -602,6 +611,7 @@
       <span style="font-weight:700;color:${valueColor};">${escapeHtml(valueStr)}</span>${unit ? ` <span class="mono" style="color:var(--text-soft);font-size:11px;">${escapeHtml(unit)}</span>` : ""}
       ${tariffFlowHtml(row)}
       ${row.value_key ? `<div class="mono" style="font-size:10px;color:var(--muted);">${escapeHtml(row.value_key)}</div>` : ""}
+      ${valueNotSentNote(row)}
       ${keyProblemPill(String(row.key_problem || ""))}
     `;
   }
@@ -2467,6 +2477,7 @@
           <div class="mt-head"><span class="mt-icon">${icon}</span><span class="mt-name">${escapeHtml(row.name || id)}</span><a class="mt-link" href="#meters" title="${escapeHtml(t("flow_open_meters", "Open in Meters"))}">↗</a></div>
           <div class="mt-id">${escapeHtml(id)}${aesLockBadge(row)}</div>
           <div class="mt-value">${escapeHtml(hasValue ? row.value : "—")}${unit ? ` <span class="mt-unit">${escapeHtml(unit)}</span>` : ""}</div>
+          ${valueNotSentNote(row)}
           <div class="mt-foot"><span style="color:${st.color}">${escapeHtml(st.label)}</span>${Number.isFinite(ageS) ? ` · ${escapeHtml(t("flow_ago", "{age} ago", {age: fmtInterval(Math.max(0, Math.round(ageS)))}))}` : ""}</div>
           <div class="mt-dots">${heard}</div>
           ${keyProblemPill(String(row.key_problem || ""))}
@@ -2611,6 +2622,7 @@
     return `
       <tr><td colspan="${colspan}" style="background:var(--surface-deep);border-top:1px solid var(--border-deep);padding:10px 14px;">
         <div style="font-size:11px;color:var(--text-soft);margin-bottom:6px;">${escapeHtml(t("published_fields_title", "Published fields (last telegram)"))}${row.last_json_ts ? ` · ${fmtTime(row.last_json_ts)}` : ""}</div>
+        ${row.value_not_sent ? `<div style="font-size:11px;margin-bottom:6px;">ⓘ ${escapeHtml(valueNotSentHint())}</div>` : ""}
         ${inner}
       </td></tr>`;
   }

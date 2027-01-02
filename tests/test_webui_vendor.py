@@ -84,6 +84,30 @@ class VendorInWebUI(unittest.TestCase):
         self.assertEqual(fields["target_hca"], 81.3)
         self.assertNotIn("allocation_hca", fields)
 
+    def test_meter_without_a_current_reading_is_explained(self):
+        """After New Year the value is empty although the meter is heard: the
+        meter list says why, and stops saying it with the first reading."""
+        drv, mid = "vendor_bmeters_hydroclima_v34", "78240400"
+        new_year = HC["upstream_probe"]["telegram"]
+
+        def row(raws, driver=drv):
+            data = {"id": mid, **webui._vendor_decode(webui.usable_vendor_formats()[0], raws)}
+            value = str(data.get("allocation_hca", ""))
+            webui.METERS_TSV.write_text(
+                "\t".join([mid, "Heat", driver, "heat cost allocation", "", value, "2027-01-02T16:00:00+01:00",
+                           "published", "1", "0", "1", "1", ""]) + "\n", encoding="utf-8")
+            webui.METER_LAST_JSON_TSV.write_text(
+                f"{mid}\t2027-01-02T16:00:00+01:00\t{json.dumps(data)}\n", encoding="utf-8")
+            return next(m for m in webui.state()["meters"] if m["id"] == mid)
+
+        self.assertNotIn("value_not_sent", row([LONG]))
+        self.assertTrue(row([LONG, new_year])["value_not_sent"])
+        self.assertNotIn("value_not_sent", row([LONG, new_year, LONG]))
+        # wmbusmeters' own drivers: an empty value says nothing of the kind
+        self.assertNotIn("value_not_sent", row([new_year], driver="qcaloric"))
+        self.assertFalse(webui.vendor_value_not_sent(drv, "", ""))
+        self.assertFalse(webui.vendor_value_not_sent(drv, "81.3", json.dumps({"target_hca": 81.3})))
+
     def test_editor_fields_of_a_vendor_driver(self):
         # 1.6.25 asked wmbusmeters --listfields, which does not know the
         # driver: the editor showed "No such driver" and no field to pick.
