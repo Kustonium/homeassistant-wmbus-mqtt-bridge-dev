@@ -151,7 +151,12 @@ status_meter_seen() {
     # media keep the historical instantaneous fallback.
     local prev_key prev_val prev_parts
     IFS=$'\t' read -r prev_key prev_val prev_parts < <(awk -F '\t' -v id="${id}" '$1==id {print $5 "\t" $6 "\t" $13; exit}' "${STATUS_METERS_FILE}" 2>/dev/null || true)
-    if [[ -n "${prev_key}" ]] && ! field_excluded_for_meter "${id}" "${prev_key}" \
+    # A vendor_ line is always the whole state of the meter (vendor_formats.py
+    # merges its frames): a reading it lacks is one the meter no longer sends.
+    if [[ "${meter}" == vendor_* ]]; then
+      value_key=""
+      value=""
+    elif [[ -n "${prev_key}" ]] && ! field_excluded_for_meter "${id}" "${prev_key}" \
        && printf '%s' "${prev_key}" | grep -qiE '(^total|_m3$|kwh|wh$|energy|volume|_hca$)' \
        && ! printf '%s' "${prev_key}" | grep -qiE '(_ago_|_ago$|last_month|last_year|previous_month|previous_year|previous|prev|at_history|set_date|end_of_month|history|historic|billing|due_date|target|backflow|fraud|leak|tamper|alarm|production|tariff|partial|negative|reactive)'; then
       value_key="${prev_key}"

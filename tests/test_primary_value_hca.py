@@ -43,6 +43,15 @@ class AllocatorMainValue(unittest.TestCase):
         self.assertEqual(bridge_ledger.meter_value(text, "heat cost allocation", "radiator", prev)[:2],
                          ("current_consumption_hca", "51.7"))
 
+    def test_reading_no_longer_sent_is_not_kept(self):
+        # A vendor_ line is the whole state. Hydroclima sends no current reading
+        # after New Year: December's must not stay on the tile, and the previous
+        # year's must not pass for it.
+        text = line(target_hca=81.3, previous_average_ambient_temperature_c=18.91, previous_month_hca=81.3)
+        prev = ["allocation_hca", "81.3", ""]
+        got = bridge_ledger.meter_value(text, "heat cost allocation", "vendor_bmeters_hydroclima_v34", prev)
+        self.assertEqual(got[:2], ("", ""))
+
     def test_candidate_preview_picks_the_same_field(self):
         text = line(consumption_at_set_date_hca=93.8, temperature_tu_c=19.4, current_consumption_hca=51.7)
         self.assertEqual(bridge_ledger.select_primary_meter_value(text), "current_consumption_hca\t51.7")

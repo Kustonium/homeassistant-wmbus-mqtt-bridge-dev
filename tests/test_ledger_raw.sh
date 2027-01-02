@@ -287,10 +287,31 @@ sap_batches() {  # sap_batches
       stage || true )
   done
 }
+# python3 writes the refreshed rows of a batch a moment later (Deferred), while
+# bash registers the handed-over frame: which of the two comes first in a
+# candidate table is chance. The rows must be the same, in any order. In the
+# add-on python3 does both (LEDGER_SAP_IN_PYTHON).
+rows_sorted() {  # rows_sorted <dump>: the rows of the candidate tables sorted
+  python3 - "$1" <<'PY'
+import sys
+tables = ["== ./status_candidate%s.tsv" % n for n in ("s", "_raw", "_analysis")]
+name, rows = "", []
+def flush():
+    sys.stdout.writelines(sorted(rows) if name in tables else rows)
+for line in open(sys.argv[1], encoding="utf-8"):
+    if line.startswith("== "):
+        flush()
+        name, rows = line.rstrip("\n"), []
+        sys.stdout.write(line)
+    else:
+        rows.append(line)
+flush()
+PY
+}
 seed_sap
 sap_batches
 dump "${TMP}/sap_py"
-diff -u "${GOLDEN}/sap.dump" "${TMP}/sap_py" >&2 \
+diff -u <(rows_sorted "${GOLDEN}/sap.dump") <(rows_sorted "${TMP}/sap_py") >&2 \
   || fail "SAP auto refresh: files differ from what status_raw_seen wrote (tests/fixtures/ledger/raw/sap.dump)"
 # The bash counter registered the corpus 10 times; only the type change may
 # still reach bash.
