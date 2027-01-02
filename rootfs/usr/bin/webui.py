@@ -908,6 +908,22 @@ def _vendor_decode(fmt, raws: list) -> dict:
     return fields
 
 
+def vendor_value_not_sent(driver, value, last_json) -> bool:
+    """Is the meter without a value because of the frames it sends now: the last
+    decoded data lack every field one of the format's frame types lists as
+    not_sent? Then the meter is well, and the panel says so instead of "-"."""
+    if str(value or "").strip() not in ("", "-"):
+        return False
+    fmt = next((f for f in usable_vendor_formats() if f.driver == driver), None)
+    try:
+        data = json.loads(last_json or "")
+    except (TypeError, ValueError):
+        return False
+    if fmt is None or not isinstance(data, dict):
+        return False
+    return any(fr["not_sent"] and not set(fr["not_sent"]) & set(data) for fr in fmt.frames.values())
+
+
 def apply_vendor_hints(candidates: list) -> None:
     """A candidate wmbusmeters has no driver for, whose frames match a vendor
     format: suggest that format's driver (the add-meter dialog then starts
@@ -3893,6 +3909,8 @@ def state(include_ignored: bool = False) -> dict:
         if lj:
             m["last_json"] = lj.get("json", "")
             m["last_json_ts"] = lj.get("ts", "")
+            if vendor_value_not_sent(m.get("driver"), m.get("value"), m["last_json"]):
+                m["value_not_sent"] = True
         if mid_norm in key_problem_by_id:
             m["key_problem"] = key_problem_by_id[mid_norm]
         if has_key_by_id.get(mid_norm):

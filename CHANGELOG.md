@@ -1,6 +1,7 @@
 ## 1.6.40-dev
 
 ### Added
+- **Panel and Meters**: when a B METERS Hydroclima allocator is heard but sends no current reading, as after New Year, a note under the empty value says so. It goes away with the first telegram that carries the reading.
 - **Calculated fields**: a warning when a formula uses its own name, for example `total_m3=total_m3 + 1 m3`. wmbusmeters then applies the formula twice for most drivers, and the value is wrong without any message. The warning is under the field while you type and in the log. Give the result a new name instead, for example `corrected_total_m3=total_m3 + 1 m3`.
 - **B METERS Hydroclima heat cost allocators (version 0x34)**: a second series, which uses another key, is now read too. Until now such an allocator showed no value. Thanks to kubasaw, who found that key with the help of Arius76's telegrams and display readings.
 
