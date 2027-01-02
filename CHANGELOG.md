@@ -1,6 +1,7 @@
 ## 1.6.40-dev
 
-<!-- PROMOTE-CHANGELOG-REQUIRED: replace this placeholder with release notes before promoting. -->
+### Added
+- **Calculated fields**: a warning when a formula uses its own name, for example `total_m3=total_m3 + 1 m3`. wmbusmeters then applies the formula twice for most drivers, and the value is wrong without any message. The warning is under the field while you type and in the log. Give the result a new name instead, for example `corrected_total_m3=total_m3 + 1 m3`.
 
 ## 1.6.39-dev
 

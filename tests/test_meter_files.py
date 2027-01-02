@@ -29,7 +29,7 @@ ISO = "2026-10-02T10:00:00+00:00"
 
 METERS = [
     {"id": "Heat", "meter_id": "03534159", "type": "kamheat", "key": "00112233445566778899AABBCCDDEEFF",
-     "calculated_fields": " total_l = total_m3 * 1000 ;bad name=1; x=;=y;noeq",
+     "calculated_fields": " total_l = total_m3 * 1000 ;bad name=1; x=;=y;noeq;total_m3=(total_m3+1 m3)",
      "static_fields": "apartment = 12 b; floor=3;", "exclude_fields": "a_*,b"},
     {"id": "izar", "meter_id": "2156b4c2", "type": "auto", "key": ""},
     {"id": "dup", "meter_id": "03534159"},  # same id: keeps the first one's patterns
