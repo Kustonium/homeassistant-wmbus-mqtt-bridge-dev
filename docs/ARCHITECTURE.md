@@ -235,7 +235,9 @@ version 0x34 (worked out in discussion #180).
   value (`check`); a frame that does not fit is not decoded, and the log says
   so once per meter;
 - **frames**: per frame type, the fields (offset, scale) named as wmbusmeters
-  names them (`*_hca`, `*_c`, ...), so Discovery treats them like any field;
+  names them (`*_hca`, `*_c`, ...), so Discovery treats them like any field.
+  `not_sent` lists fields the meter does not send while it uses this frame type;
+  their last value is dropped instead of kept;
 - **tests**: telegrams with the values they must decode to. A file without
   tests is refused; CI runs every file's tests (`vendor_formats.py check`);
 - **upstream_probe**: a telegram and values for the check below.

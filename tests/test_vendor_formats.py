@@ -28,6 +28,8 @@ HC = json.loads((FORMATS / "bmeters_hydroclima_v34.json").read_text(encoding="ut
 LONG_400 = HC["tests"][0]["telegram"]
 SHORT_400 = HC["tests"][1]["telegram"]
 LONG_445 = HC["tests"][2]["telegram"]
+NEW_YEAR_LONG_400 = HC["tests"][4]["telegram"]
+NEW_YEAR_SHORT_400 = HC["tests"][5]["telegram"]
 
 
 class ShippedFormats(unittest.TestCase):
@@ -53,6 +55,8 @@ class ShippedFormats(unittest.TestCase):
         for ftype in ("13", "12"):
             names = {f["name"] for f in HC["frames"][ftype]["fields"]}
             self.assertEqual(names - {"previous_month_hca"}, upstream, ftype)
+        new_year = HC["frames"]["14"]
+        self.assertEqual({f["name"] for f in new_year["fields"]} | set(new_year["not_sent"]), upstream)
 
     def test_a_wrong_expectation_fails(self):
         spec = json.loads(json.dumps(HC))
@@ -113,6 +117,30 @@ class Engine(unittest.TestCase):
                 # the same made-up frame with the known constant decodes
                 got = fmt.decode(self.other_series(d, seed, 0x7ADE), cache, rejected)
                 self.assertEqual(got[1]["allocation_hca"], 51.7)
+
+    def test_new_year_frame_of_a_series_with_another_constant_is_not_decoded(self):
+        # Frame 0x14 has no 0x0800 and 0x001F: the known D alone must tell.
+        spec = json.loads(json.dumps(HC))
+        for xor, decodes in (("0x7B28", False), ("0x7ADE", True)):
+            spec["transform"][3]["const"] = xor
+            enc = vf.Format(spec)
+            for d in (0xCE9A, 0x923F):
+                for seed in range(16):
+                    raw = bytearray.fromhex(NEW_YEAR_LONG_400)
+                    raw[12] = (raw[12] & 0xF0) | seed
+                    env = {"A": enc.vars_expr["A"](list(raw[4:8])), "D": d}
+                    for off, plain in {9: 813, 11: 1891, 29: 0}.items():
+                        raw[11 + off:13 + off] = enc._encode_upto(plain, seed, env, 5).to_bytes(2, "little")
+                    got = vf.Format(HC).decode(bytes(raw), {})
+                    self.assertEqual(got and got[1].get("target_hca"), 81.3 if decodes else None, (xor, hex(d), seed))
+
+    def test_bad_solve_and_not_sent_are_refused(self):
+        spec = json.loads(json.dumps(HC))
+        del spec["vars"]["D"]["solve"]["plain"]["14"]
+        self.assertRaises(vf.FormatError, vf.Format, spec)
+        spec = json.loads(json.dumps(HC))
+        spec["frames"]["14"]["not_sent"].append("target_hca")
+        self.assertRaises(vf.FormatError, vf.Format, spec)
 
     def test_each_check_alone_refuses(self):
         # An unknown D with the known constant: only one_of can tell.
@@ -195,6 +223,20 @@ class Stage(unittest.TestCase):
         self.assertEqual(second["allocation_hca"], 51.7)
         self.assertIn("timestamp", second)
 
+    def test_new_year_withdraws_the_current_reading(self):
+        # December's reading stayed on as the current one (discussion 209).
+        rows = self.stage([LONG_400, SHORT_400, NEW_YEAR_LONG_400, NEW_YEAR_SHORT_400, LONG_400])
+        self.assertEqual([r.get("allocation_hca") for r in rows], [51.7, 51.7, None, None, 51.7])
+        for r in rows[2:4]:
+            self.assertNotIn("allocation_hca", r)  # not null either
+            self.assertNotIn("average_ambient_temperature_c", r)
+            self.assertEqual(r["target_hca"], 81.3)
+        self.assertEqual(rows[1]["target_hca"], 93.8)
+        self.assertEqual(rows[3]["previous_month_11_hca"], 40.5)
+        # Alone, as after a restart in January.
+        rows = self.stage([NEW_YEAR_LONG_400, NEW_YEAR_SHORT_400])
+        self.assertEqual([r["target_hca"] for r in rows], [81.3, 81.3])
+
     def test_unknown_series_is_reported_once_and_publishes_nothing(self):
         (self.dir / "meter-0002").write_text("name=other\nid=12345678\ndriver=vendor_bmeters_hydroclima_v34\n")
         frame = Engine.other_series(0xCE9A).hex()
@@ -222,14 +264,14 @@ class Upstream(unittest.TestCase):
     def test_probe_with_the_values_means_handled_upstream(self):
         fmt = vf.Format(HC)
         line = json.dumps({"_": "telegram", "driver": "hydroclima", "id": "78240400",
-                           "allocation_hca": 51.7, "target_hca": 93.8})
+                           "target_hca": 81.3, "previous_average_ambient_temperature_c": 18.91})
         with self.fake("noise\n" + line + "\n"):
             self.assertEqual(vf.probe_upstream(fmt, "wmbusmeters"), "hydroclima")
 
     def test_null_or_partial_values_are_not_enough(self):
         fmt = vf.Format(HC)
         for obj in ({"_": "telegram", "driver": "hydroclima", "allocation_hca": None},
-                    {"_": "telegram", "driver": "hydroclima", "allocation_hca": 51.7}):
+                    {"_": "telegram", "driver": "hydroclima", "target_hca": 81.3}):
             with self.fake(json.dumps(obj) + "\n"):
                 self.assertEqual(vf.probe_upstream(fmt, "wmbusmeters"), "")
 

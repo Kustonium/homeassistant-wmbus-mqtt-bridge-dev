@@ -78,6 +78,12 @@ class VendorInWebUI(unittest.TestCase):
         self.assertEqual(short_fields["previous_month_10_hca"], 23.6)
         self.assertIsNone(webui._decode_with_driver(LONG, "vendor_no_such_format", "78240400", ""))
 
+    def test_compare_after_new_year_shows_no_current_reading(self):
+        fmt = webui.usable_vendor_formats()[0]
+        fields = webui._vendor_decode(fmt, [LONG, HC["tests"][4]["telegram"]])
+        self.assertEqual(fields["target_hca"], 81.3)
+        self.assertNotIn("allocation_hca", fields)
+
     def test_editor_fields_of_a_vendor_driver(self):
         # 1.6.25 asked wmbusmeters --listfields, which does not know the
         # driver: the editor showed "No such driver" and no field to pick.

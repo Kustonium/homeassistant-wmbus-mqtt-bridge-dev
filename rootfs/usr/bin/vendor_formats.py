@@ -204,8 +204,13 @@ class Format:
                     if not cw:
                         raise FormatError(f"vars.{vname}.solve.check: no word")
                     checks.append((cw, _int(ch.get("plain"), f"vars.{vname}.solve.check.plain") & self.mask))
-                self.vars_solve[vname] = (words, _int(s.get("plain"), f"vars.{vname}.solve.plain") & self.mask,
-                                          one_of, checks)
+                plain = s.get("plain")
+                if not isinstance(plain, dict):
+                    plain = {k: plain for k in words}
+                plains = {k.lower(): _int(v, f"vars.{vname}.solve.plain") & self.mask for k, v in plain.items()}
+                if set(plains) != set(words):
+                    raise FormatError(f"vars.{vname}.solve: word and plain name different frame types")
+                self.vars_solve[vname] = (words, plains, one_of, checks)
             else:
                 raise FormatError(f"variable {vname}: needs expr or solve")
         self.steps = []
@@ -245,8 +250,11 @@ class Format:
                     raise FormatError(f"frame {ftype}: bad field name {fname!r}")
                 fields.append((fname, _int(f.get("offset"), f"{fname}.offset"),
                                float(f.get("scale", 1)), bool(f.get("signed", False))))
+            not_sent = [str(n) for n in fdef.get("not_sent") or []]
+            if set(not_sent) & {f[0] for f in fields}:
+                raise FormatError(f"frame {ftype}: a field cannot be both sent and not_sent")
             self.frames[ftype.lower()] = {"min_len": _int(fdef.get("min_len", 0), f"frame {ftype}.min_len"),
-                                          "fields": fields}
+                                          "fields": fields, "not_sent": not_sent}
         if not self.frames:
             raise FormatError("no frames")
         self.tests = spec.get("tests") or []
@@ -314,12 +322,12 @@ class Format:
         env = {k: f(ids) & self.mask for k, f in self.vars_expr.items()}
         last = len(self.steps) - 1
         solved: Dict[str, int] = {}
-        for vname, (words, plain, one_of, _) in self.vars_solve.items():
+        for vname, (words, plains, one_of, _) in self.vars_solve.items():
             off = words.get(ftype)
             c = self._word(p, off) if off is not None else None
             if c is not None:
                 op = self.steps[last][0]
-                part = self._encode_upto(plain, seed, env, last)
+                part = self._encode_upto(plains[ftype], seed, env, last)
                 val = (c - part) & self.mask if op == "add" else (part - c) & self.mask if op == "sub" else c ^ part
                 if one_of and val not in one_of:
                     if rejected is not None:
@@ -350,6 +358,16 @@ class Format:
                 v -= 1 << self.bits
             out[fname] = round(v * scale, 6)
         return mid, out
+
+    def merge(self, merged: Dict[str, Any], raw: bytes, fields: Dict[str, Any]) -> None:
+        """Add a decoded frame to the meter's state. Long and short frames carry
+        different fields, so the last value of each is kept, as wmbusmeters
+        does - except those the frame type says the meter does not send any more
+        (not_sent). Such a field is removed, not set to null: Discovery would
+        announce a null as a text field without its unit."""
+        merged.update(fields)
+        for name in self.frames["%02x" % raw[11 + self.frame_type_byte]]["not_sent"]:
+            merged.pop(name, None)
 
 
 def load_formats(directory: str = "", errors: Optional[List[Tuple[str, str]]] = None) -> List[Format]:
@@ -547,10 +565,8 @@ def cmd_stage(a) -> int:
                 meter = meters.get(mid)
                 if meter is None or meter[1] != fmt.driver:
                     break
-                # Long and short frames carry different fields: keep the last
-                # value of each, as wmbusmeters does, so every state is whole.
                 merged = last.setdefault(mid, {})
-                merged.update(fields)
+                fmt.merge(merged, raw, fields)
                 obj = {"_": "telegram", "media": fmt.media, "meter": fmt.driver, "driver": fmt.driver,
                        "name": meter[0], "id": mid}
                 obj.update(merged)

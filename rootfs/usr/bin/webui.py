@@ -899,11 +899,12 @@ def _vendor_decode(fmt, raws: list) -> dict:
     fields: dict = {}
     for raw in raws:
         try:
-            res = fmt.decode(bytes.fromhex(re.sub(r"\s+", "", raw)), cache)
+            frame = bytes.fromhex(re.sub(r"\s+", "", raw))
+            res = fmt.decode(frame, cache)
         except ValueError:
             continue
         if res:
-            fields.update(res[1])
+            fmt.merge(fields, frame, res[1])
     return fields
 
 
