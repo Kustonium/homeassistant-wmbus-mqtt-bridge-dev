@@ -2,6 +2,7 @@
 
 ### Added
 - **Calculated fields**: a warning when a formula uses its own name, for example `total_m3=total_m3 + 1 m3`. wmbusmeters then applies the formula twice for most drivers, and the value is wrong without any message. The warning is under the field while you type and in the log. Give the result a new name instead, for example `corrected_total_m3=total_m3 + 1 m3`.
+- **B METERS Hydroclima heat cost allocators (version 0x34)**: a second series, which uses another key, is now read too. Until now such an allocator showed no value. Thanks to kubasaw, who found that key with the help of Arius76's telegrams and display readings.
 
 ### Fixed
 - **B METERS Hydroclima heat cost allocators (version 0x34) after New Year**: the add-on kept showing December's reading as the current one. Since 1 January the allocators send another kind of telegram, with the result of the closed year and **without the current reading**. The add-on now reads it: `target_hca` and the average temperature of the previous year are right, and `allocation_hca` is unavailable until the allocator sends it again ([discussion 209](https://github.com/Kustonium/homeassistant-wmbus-mqtt-bridge/discussions/209)).

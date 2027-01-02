@@ -5,9 +5,9 @@
   "media": "heat cost allocation",
   "notes": [
     "Manufacturer block after CI 0x78: 0F <seed> <frame type> ... Byte 1 is the low byte of the telegram counter; its low nibble selects the key word.",
-    "Every 16-bit little-endian word from the start offset is obfuscated the same way: c = ((((p + A) ^ K[seed]) + 0x02D3) ^ 0x7ADE) + D.",
+    "Every 16-bit little-endian word from the start offset is obfuscated the same way: c = ((((p + A) ^ K[seed]) + 0x02D3) ^ X) + D.",
     "A comes from the meter address. D takes one value per meter; it is solved from a word with a known value in long frames (0x0800; 0x0000 in frame 0x14) and remembered for short frames.",
-    "Other series use another constant than 0x7ADE; D would then still be solved, to a wrong value. So D must be one of the two known values, and the two words before 0x0800 must be 0x0000 and 0x001F, as in all 1374 long frames of the seven allocators below. Otherwise the frame is not decoded.",
+    "X is one constant for a series: 0x7ADE in the allocators below, 0x7B28 in a building of 39. The second value was found by kubasaw, who checked it against four displays (wmbusmeters pull request 2234). D would be solved to some value with a wrong X too, so it must be one of the two known values, and the two words before 0x0800 must be 0x0000 and 0x001F. One frame tells the series: with the other X neither known D can come out, because the two X differ only in bits 1-8 and the two D by far more. A series with a third X is not decoded.",
     "Frame 0x13 and 0x12: long frames (current values). Frame 0x17: short frame, twelve months of history, newest first. In November month 11 was the previous December, so it equalled U and was first taken for U.",
     "Frame 0x14: the long frame after New Year (seen 2027-01-01 and 02, every 60 s instead of 240 s, with no 0x13 or 0x12 in between). It carries U and tU of the year just closed but no current value: the displays went from 0.7 to 1.0 and from 0.2 to 0.4 while no word but the time and the date changed in any frame type. The manufacturer's manual (HYDROCLIMA v2.1, page 24) explains it: a basic and an extended transmission, each with its own months, interval and up to three packets; in its example January is off in the basic one. When an allocator goes back depends on its configuration. The other words of 0x14 are not known. The temporary fields C and tC are therefore withdrawn (not_sent) instead of keeping December's.",
     "Frame 0x18: twelve monthly average temperatures (0.01 C), not decoded.",
@@ -23,6 +23,7 @@
   },
   "vars": {
     "A": {"expr": "((id0 ^ id3) << 8) | (id1 ^ id2)"},
+    "X": {"try": ["0x7ADE", "0x7B28"]},
     "D": {"solve": {"word": {"13": 33, "12": 31, "14": 29},
                     "plain": {"13": "0x0800", "12": "0x0800", "14": "0x0000"},
                     "one_of": ["0xCE9A", "0x923F"],
@@ -33,7 +34,7 @@
     {"op": "add", "var": "A"},
     {"op": "xor", "table": "K", "index": "seed"},
     {"op": "add", "const": "0x02D3"},
-    {"op": "xor", "const": "0x7ADE"},
+    {"op": "xor", "var": "X"},
     {"op": "add", "var": "D"}
   ],
   "frames": {
