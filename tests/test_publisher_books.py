@@ -208,7 +208,11 @@ class EndToEndTests(unittest.TestCase):
             deadline = time.time() + 15  # /rx and the tracker write every 5 s
             want = [os.path.join(tmp, "rssi", "status_rssi.tsv"), os.path.join(tmp, "rx", "reception"),
                     os.path.join(tmp, "tracker", "devices")]
-            while time.time() < deadline and not all(os.path.exists(w) for w in want):
+            # Wait for the content, not for the file: make() creates "devices"
+            # empty, so it exists before the tracker has written anything.
+            last = ("\t-62\tlilygo\t", "lilygo", "heltec")
+            while time.time() < deadline and not all(
+                    os.path.exists(w) and text in Path(w).read_text() for w, text in zip(want, last)):
                 time.sleep(0.2)
             rssi = Path(want[0]).read_text()
             self.assertIn("52632878\t-90\told\t", rssi, "a retained rssi message is booked (no -R)")

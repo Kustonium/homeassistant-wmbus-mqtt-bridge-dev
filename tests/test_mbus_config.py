@@ -29,7 +29,7 @@ METERS = [
     {"id": "zero", "address": "p0"},
     {"id": "high", "address": "p251"},
     {"id": "sec", "address": "12345678", "type": "kamheat", "key": "00112233445566778899AABBCCDDEEFF",
-     "poll_interval": "30s", "exclude_fields": "a_*,b", "calculated_fields": " total_l = total_m3 * 1000 ;bad name=1; x=;=y;noeq",
+     "poll_interval": "30s", "exclude_fields": "a_*,b", "calculated_fields": " total_l = total_m3 * 1000 ;bad name=1; x=;=y;noeq;total_m3=(total_m3+1 m3)",
      "static_fields": "apartment = 12 b; floor=3;"},
     {"id": "badkey", "address": "p2", "key": "1234"},
     {"id": "other", "address": "p3", "type": "other"},

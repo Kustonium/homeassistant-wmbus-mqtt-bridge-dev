@@ -316,6 +316,13 @@ _build_field_spec_lines() {
       warn "${option} for ${id}: '${name}' has an empty value -> skipped"
       continue
     fi
+    # A formula that reads its own name ("total_m3=total_m3 + 1 m3") is applied
+    # twice by wmbusmeters 3.1.1 for most drivers: 6.408 came back as 8.408
+    # (wmbusmeters/wmbusmeters issue 2237). Passed on all the same, because a few
+    # drivers do compute it once; the user has to know.
+    if [[ "${out_prefix}" == "calculate_" && " ${formula//[^A-Za-z0-9_]/ } " == *" ${name} "* ]]; then
+      warn "${option} for ${id}: the formula of '${name}' uses its own name, wmbusmeters may apply it twice -> use a new name, e.g. corrected_${name}"
+    fi
     printf '%s%s=%s\n' "${out_prefix}" "${name}" "${formula}"
   done
 }

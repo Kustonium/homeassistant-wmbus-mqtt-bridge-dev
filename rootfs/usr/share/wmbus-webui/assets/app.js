@@ -4544,9 +4544,11 @@
   // must not throw the half-written formula away.
   window.__modalCalcSet = function (value) {
     if (state.modal) state.modal.calculatedFields = String(value == null ? "" : value);
+    updateCalcSelfWarning("meter-calculated-warning", value);
   };
   window.__editModalCalcSet = function (value) {
     if (state.editModal) state.editModal.calculatedFields = String(value == null ? "" : value);
+    updateCalcSelfWarning("edit-meter-calculated-warning", value);
   };
   window.__modalStaticSet = function (value) {
     if (state.modal) state.modal.staticFields = String(value == null ? "" : value);
@@ -4597,6 +4599,40 @@
       "half_m3=total_m3 / 2 counter",
     ],
   };
+
+  // Names whose formula reads the same name ("total_m3=total_m3 + 1 m3").
+  // wmbusmeters 3.1.1 applies such a formula twice for most drivers, without a
+  // word in its log (wmbusmeters issue 2237). Only the exact name does that:
+  // total_m3 from target_m3, or total_l from total_m3, is computed once.
+  function calcSelfNames(text) {
+    return String(text || "").split(/[;\n]/)
+      .map(entry => {
+        const at = entry.indexOf("=");
+        return at < 0 ? ["", ""] : [entry.slice(0, at).trim(), entry.slice(at + 1)];
+      })
+      .filter(([name, formula]) => name && formula.split(/[^A-Za-z0-9_]+/).includes(name))
+      .map(([name]) => name);
+  }
+
+  function calcSelfWarningText(text) {
+    return [...new Set(calcSelfNames(text))].map(name =>
+      t("calculated_fields_self", "{name}: the formula uses its own name, so wmbusmeters may apply it twice and show a wrong value. Give the result a new name, e.g. corrected_{name}.")
+        .split("{name}").join(name)).join(" ");
+  }
+
+  // The input is not re-rendered while typing, so the line under it is updated
+  // in place; a render draws the same text from state.
+  function updateCalcSelfWarning(id, text) {
+    const box = document.getElementById(id);
+    if (!box) return;
+    box.textContent = calcSelfWarningText(text);
+    box.hidden = !box.textContent;
+  }
+
+  function calcSelfWarningHtml(id, text) {
+    const message = calcSelfWarningText(text);
+    return `<div id="${id}" role="status" style="font-size:11px;color:var(--status-warn-strong);margin-top:4px;"${message ? "" : " hidden"}>${escapeHtml(message)}</div>`;
+  }
 
   function presetRow(kind, scope) {
     const chips = (FIELD_PRESETS[kind] || []).map(text => `
@@ -4718,6 +4754,7 @@
             <input id="edit-meter-calculated-fields" autocomplete="off" value="${escapeHtml(em.calculatedFields || "")}"
               placeholder="${escapeHtml(t("calculated_fields_placeholder", "e.g. difftemp_c=flow_temperature_c - return_temperature_c"))}"
               oninput="window.__editModalCalcSet(this.value)">
+            ${calcSelfWarningHtml("edit-meter-calculated-warning", em.calculatedFields)}
             ${presetRow("calc", "edit")}
             <div style="font-size:10px;color:var(--muted);margin-top:3px;">${escapeHtml(t("calculated_fields_hint", "wmbusmeters computes these from the telegram and they become entities like any other field. One name=formula per entry, separated by semicolons. The arithmetic is unit-aware: total_m3 / 2 counter works, total_m3 * 2 does not."))}</div>
             <label for="edit-meter-static-fields" style="margin-top:8px;">${escapeHtml(t("static_fields_label", "Constant fields"))}</label>
@@ -4960,6 +4997,7 @@
                     value="${escapeHtml(modal.calculatedFields || "")}"
                     placeholder="${escapeHtml(t("calculated_fields_placeholder", "e.g. difftemp_c=flow_temperature_c - return_temperature_c"))}"
                     oninput="window.__modalCalcSet(this.value)">
+                  ${calcSelfWarningHtml("meter-calculated-warning", modal.calculatedFields)}
                   ${presetRow("calc", "add")}
                   <div style="font-size:10px;color:var(--muted);margin-top:3px;">${escapeHtml(t("calculated_fields_hint", "wmbusmeters computes these from the telegram and they become entities like any other field. One name=formula per entry, separated by semicolons. The arithmetic is unit-aware: total_m3 / 2 counter works, total_m3 * 2 does not."))}</div>
                   <label for="meter-static-fields" style="margin-top:8px;">

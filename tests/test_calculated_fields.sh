@@ -90,6 +90,26 @@ else
   fail "warning without meter id: $(cat "${WARN_LOG}")"
 fi
 
+# A formula that reads its own name is applied twice by wmbusmeters for most
+# drivers. It is still passed on, with one warning; the near misses get none:
+# another field as the source, the same quantity in another unit, a longer name.
+: > "${WARN_LOG}"
+OUT="$(lines_for 'total_m3=(total_m3+1 m3)')"
+if [[ "${OUT}" == "calculate_total_m3=(total_m3+1 m3)" && "$(wc -l < "${WARN_LOG}" | tr -d ' ')" == "1" ]] \
+   && grep -q "corrected_total_m3" "${WARN_LOG}"; then
+  pass "a formula using its own name is kept and reported once"
+else
+  fail "own name: '${OUT}', warnings: $(cat "${WARN_LOG}")"
+fi
+: > "${WARN_LOG}"
+lines_for 'total_m3=target_m3 + 1 m3; total_l=total_m3 + 1 m3; real_m3=surreal_m3 + real_m3h' >/dev/null
+build_static_field_lines 'note=see note' '12345678' >/dev/null
+if [[ ! -s "${WARN_LOG}" ]]; then
+  pass "other names and constant fields are not reported"
+else
+  fail "needless warning: $(cat "${WARN_LOG}")"
+fi
+
 # Empty and absent input produce nothing at all.
 if [[ -z "$(lines_for '')" && -z "$(lines_for '   ;  ; ')" ]]; then
   pass "empty configuration writes no lines"
