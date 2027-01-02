@@ -77,7 +77,7 @@ class Engine(unittest.TestCase):
 
     def test_word_round_trip(self):
         fmt = vf.Format(HC)
-        env = {"A": 0x7820, "D": 0xCE9A}
+        env = {"A": 0x7820, "X": 0x7ADE, "D": 0xCE9A}
         for seed in range(16):
             for p in (0, 1, 517, 0x0800, 0xFFFF):
                 c = fmt._encode_upto(p, seed, env, len(fmt.steps))
@@ -93,15 +93,15 @@ class Engine(unittest.TestCase):
         self.assertEqual(fields["previous_month_10_hca"], 23.6)
 
     @staticmethod
-    def other_series(d, seed=9, xor=0x7B28):
-        """A made-up long frame of an allocator with another XOR constant."""
+    def other_series(d, seed=9, xor=0x1234):
+        """A made-up long frame of an allocator with the XOR constant xor."""
         spec = json.loads(json.dumps(HC))
-        spec["transform"][3]["const"] = xor
+        spec["vars"]["X"]["try"] = [xor]
         enc = vf.Format(spec)
         raw = bytearray.fromhex(LONG_400)
         raw[4:8] = bytes.fromhex("78563412")
         raw[12] = (raw[12] & 0xF0) | seed
-        env = {"A": enc.vars_expr["A"](list(raw[4:8])), "D": d}
+        env = {"A": enc.vars_expr["A"](list(raw[4:8])), "X": xor, "D": d}
         words = {9: 938, 11: 1942, 13: 517, 15: 1866, 17: 446, 25: 0, 27: 0, 29: 0, 31: 0x1F, 33: 0x0800}
         for off, plain in words.items():
             raw[11 + off:13 + off] = enc._encode_upto(plain, seed, env, len(enc.steps)).to_bytes(2, "little")
@@ -114,27 +114,54 @@ class Engine(unittest.TestCase):
                 cache, rejected = {}, set()
                 self.assertIsNone(fmt.decode(self.other_series(d, seed), cache, rejected), (hex(d), seed))
                 self.assertEqual((cache, rejected), ({}, {"12345678"}))
-                # the same made-up frame with the known constant decodes
-                got = fmt.decode(self.other_series(d, seed, 0x7ADE), cache, rejected)
-                self.assertEqual(got[1]["allocation_hca"], 51.7)
+                # the same made-up frame with each known constant decodes
+                for xor in (0x7ADE, 0x7B28):
+                    got = fmt.decode(self.other_series(d, seed, xor), cache, rejected)
+                    self.assertEqual(got[1]["allocation_hca"], 51.7)
+                    self.assertEqual(cache, {"12345678:X": xor, "12345678:D": d})
+
+    def test_short_frame_uses_the_series_of_the_long_one(self):
+        spec = json.loads(json.dumps(HC))
+        spec["vars"]["X"]["try"] = ["0x7B28"]
+        enc = vf.Format(spec)
+        fmt, cache = vf.Format(HC), {}
+        fmt.decode(self.other_series(0x923F, xor=0x7B28), cache)
+        raw = bytearray.fromhex(SHORT_400)
+        raw[4:8] = bytes.fromhex("78563412")
+        env = {"A": enc.vars_expr["A"](list(raw[4:8])), "X": 0x7B28, "D": 0x923F}
+        for i in range(12):
+            raw[14 + 2 * i:16 + 2 * i] = enc._encode_upto(400 - i, raw[12] & 15, env, 5).to_bytes(2, "little")
+        fields = fmt.decode(bytes(raw), cache)[1]
+        self.assertEqual(list(fields.values()), [round((400 - i) * 0.1, 6) for i in range(12)])
+
+    def test_no_word_fits_both_series(self):
+        # One frame must tell the series: for every cipher word at most one of
+        # the constants gives a known D, whatever the plain value is.
+        known = {0xCE9A, 0x923F}
+        for x in range(0x10000):
+            diff = ((x ^ 0x7ADE) - (x ^ 0x7B28)) & 0xFFFF
+            self.assertFalse({(d + diff) & 0xFFFF for d in known} & known)
 
     def test_new_year_frame_of_a_series_with_another_constant_is_not_decoded(self):
         # Frame 0x14 has no 0x0800 and 0x001F: the known D alone must tell.
         spec = json.loads(json.dumps(HC))
-        for xor, decodes in (("0x7B28", False), ("0x7ADE", True)):
-            spec["transform"][3]["const"] = xor
+        for xor, decodes in ((0x1234, False), (0x7B28, True), (0x7ADE, True)):
+            spec["vars"]["X"]["try"] = [xor]
             enc = vf.Format(spec)
             for d in (0xCE9A, 0x923F):
                 for seed in range(16):
                     raw = bytearray.fromhex(NEW_YEAR_LONG_400)
                     raw[12] = (raw[12] & 0xF0) | seed
-                    env = {"A": enc.vars_expr["A"](list(raw[4:8])), "D": d}
+                    env = {"A": enc.vars_expr["A"](list(raw[4:8])), "X": xor, "D": d}
                     for off, plain in {9: 813, 11: 1891, 29: 0}.items():
                         raw[11 + off:13 + off] = enc._encode_upto(plain, seed, env, 5).to_bytes(2, "little")
                     got = vf.Format(HC).decode(bytes(raw), {})
                     self.assertEqual(got and got[1].get("target_hca"), 81.3 if decodes else None, (xor, hex(d), seed))
 
     def test_bad_solve_and_not_sent_are_refused(self):
+        spec = json.loads(json.dumps(HC))
+        del spec["vars"]["D"]["solve"]["one_of"]  # nothing would tell the series
+        self.assertRaises(vf.FormatError, vf.Format, spec)
         spec = json.loads(json.dumps(HC))
         del spec["vars"]["D"]["solve"]["plain"]["14"]
         self.assertRaises(vf.FormatError, vf.Format, spec)
